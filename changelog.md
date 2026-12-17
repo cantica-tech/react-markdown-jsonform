@@ -4,6 +4,12 @@
 
 All notable changes will be documented in this file.
 
+## 11.1.0 - 2026-12-17
+
+* [`f0cfcd6`](https://github.com/cantica-tech/react-markdown-jsonform/commit/f0cfcd6)
+  Add `MarkdownEditor`, a WYSIWYG editor for markdown with form fields,
+  exported from `react-markdown-jsonform/editor`
+
 ## 11.0.0 - 2026-12-17
 
 * [`a44650f`](https://github.com/cantica-tech/react-markdown-jsonform/commit/a44650f)
