@@ -1,6 +1,6 @@
 {
   "author": "Espen Hovlandsdal <espen@hovlandsdal.com>",
-  "bugs": "https://github.com/remarkjs/react-markdown/issues",
+  "bugs": "https://github.com/cantica-tech/react-markdown-jsonform/issues",
   "contributors": [
     "Alexander Wallin <office@alexanderwallin.com>",
     "Alexander Wong <admin@alexander-wong.com>",
@@ -162,7 +162,7 @@
       ]
     ]
   },
-  "repository": "remarkjs/react-markdown",
+  "repository": "cantica-tech/react-markdown-jsonform",
   "scripts": {
     "build": "tsc --build --clean && tsc --build && type-coverage",
     "example": "esbuild example/editor.jsx example/index.jsx --bundle --define:process.env.NODE_ENV='\"development\"' --jsx=automatic --loader:.md=text --outdir=example --servedir=example --serve=localhost:8000",
