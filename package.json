@@ -48,6 +48,9 @@
     "vanchagreen <vanchagreen@gmail.com>"
   ],
   "dependencies": {
+    "@jsonforms/core": "^3.9.0",
+    "@jsonforms/react": "^3.9.0",
+    "@jsonforms/vanilla-renderers": "^3.9.0",
     "@types/hast": "^3.0.0",
     "@types/mdast": "^4.0.0",
     "devlop": "^1.0.0",
@@ -107,7 +110,7 @@
     "unified"
   ],
   "license": "MIT",
-  "name": "react-markdown",
+  "name": "react-markdown-jsonform",
   "peerDependencies": {
     "@types/react": ">=18",
     "react": ">=18"
@@ -132,6 +135,7 @@
   "repository": "remarkjs/react-markdown",
   "scripts": {
     "build": "tsc --build --clean && tsc --build && type-coverage",
+    "example": "esbuild example/index.jsx --bundle --define:process.env.NODE_ENV='\"development\"' --jsx=automatic --loader:.md=text --outdir=example --servedir=example --serve=localhost:8000",
     "format": "remark --frail --output --quiet -- . && prettier --log-level warn --write -- . && xo --fix",
     "test-api": "node --conditions development --experimental-loader=./script/load-jsx.js --no-warnings test.jsx",
     "test-coverage": "c8 --100 --exclude script/ --reporter lcov -- npm run test-api",
