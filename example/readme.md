@@ -9,7 +9,8 @@ npm install
 npm run example
 ```
 
-Then open <http://localhost:8000>.
+Then open <http://localhost:8000> for the form, or
+<http://localhost:8000/editor.html> to edit its markdown.
 Reload the page after you change a file.
 
 ## Files
@@ -24,4 +25,6 @@ Reload the page after you change a file.
 * [`data.json`](data.json)
   — values to start with
 * [`index.jsx`](index.jsx)
-  — React code that puts them together
+  — React code for the form
+* [`editor.jsx`](editor.jsx)
+  — React code for the editor

@@ -15,6 +15,8 @@ const xoConfig = [
       complexity: 'off',
       // Wrong about self.
       'import-x/order': 'off',
+      // Wrong about `exports` in `package.json`.
+      'import-x/extensions': 'off',
       // Ugly.
       'jsdoc/check-indentation': 'off',
       // Wrong.

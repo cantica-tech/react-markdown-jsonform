@@ -1,0 +1,38 @@
+body {
+  font-family: system-ui, sans-serif;
+  line-height: 1.5;
+  margin: 2rem auto;
+  max-width: 45rem;
+  padding: 0 1rem;
+}
+
+td,
+th {
+  padding: 0.25rem 1rem 0.25rem 0;
+  text-align: left;
+  vertical-align: top;
+}
+
+pre {
+  background: #f4f4f4;
+  padding: 1rem;
+}
+
+/* Class names from the vanilla renderers of JSON Forms. */
+.control label {
+  margin-right: 0.5rem;
+}
+
+.validation {
+  color: #666;
+  font-size: 0.875rem;
+}
+
+.validation_error {
+  color: #b00020;
+}
+
+/* Less space around the editor than in the theme. */
+.milkdown .ProseMirror {
+  padding: 1rem 5rem;
+}

@@ -28,6 +28,8 @@ This is a fork of [`react-markdown`][github-react-markdown] that can render
   (100% to CommonMark, 100% to GFM with a plugin)
 * [x] **[forms][section-forms]**
   (place form fields in markdown with comments)
+* [x] **[editor][section-editor]**
+  (optional WYSIWYG editor to write markdown with form fields)
 
 ## Contents
 
@@ -39,13 +41,16 @@ This is a fork of [`react-markdown`][github-react-markdown] that can render
   * [`Markdown`](#markdown)
   * [`MarkdownAsync`](#markdownasync)
   * [`MarkdownHooks`](#markdownhooks)
+  * [`MarkdownEditor`](#markdowneditor)
   * [`defaultUrlTransform(url)`](#defaulturltransformurl)
   * [`AllowElement`](#allowelement)
   * [`Components`](#components)
+  * [`EditorOptions`](#editoroptions)
   * [`ExtraProps`](#extraprops)
   * [`FormChange`](#formchange)
   * [`HooksOptions`](#hooksoptions)
   * [`OnChange`](#onchange)
+  * [`OnMarkdownChange`](#onmarkdownchange)
   * [`Options`](#options)
   * [`UrlTransform`](#urltransform)
 * [Examples](#examples)
@@ -54,6 +59,7 @@ This is a fork of [`react-markdown`][github-react-markdown] that can render
   * [Use custom components (syntax highlight)](#use-custom-components-syntax-highlight)
   * [Use remark and rehype plugins (math)](#use-remark-and-rehype-plugins-math)
 * [Forms](#forms)
+* [Editor](#editor)
 * [Plugins](#plugins)
 * [Syntax](#syntax)
 * [Compatibility](#compatibility)
@@ -248,6 +254,22 @@ see [`MarkdownAsync`][api-markdown-async].
 
 React node (`ReactNode`).
 
+### `MarkdownEditor`
+
+WYSIWYG editor for markdown with form fields.
+
+It is exported from `react-markdown-jsonform/editor` and needs extra packages;
+see [Editor][section-editor].
+
+###### Parameters
+
+* `options` ([`EditorOptions`][api-editor-options])
+  — props
+
+###### Returns
+
+React element (`ReactElement`).
+
 ### `defaultUrlTransform(url)`
 
 Make a URL safe.
@@ -297,6 +319,22 @@ type Components = {
 }
 ```
 
+### `EditorOptions`
+
+Configuration for [`MarkdownEditor`][api-markdown-editor] (TypeScript type);
+exported from `react-markdown-jsonform/editor`.
+
+###### Fields
+
+* `cells`, `data`, `onChange`, `renderers`, `schema`, `uischema`
+  — same as in [`Options`][api-options];
+  the properties in `schema` are the fields that can be inserted
+* `defaultMarkdown` (`string`, default: `''`)
+  — markdown to start with;
+  later changes are ignored: pass a different `key` to load another document
+* `onMarkdownChange` ([`OnMarkdownChange`][api-on-markdown-change], optional)
+  — called when the markdown changes
+
 ### `ExtraProps`
 
 Extra fields we pass to components (TypeScript type).
@@ -340,6 +378,20 @@ Handle a change in the form (TypeScript type).
 
 * `change` ([`FormChange`][api-form-change])
   — current form data and its validation errors
+
+###### Returns
+
+Nothing (`undefined`).
+
+### `OnMarkdownChange`
+
+Handle a change in the markdown (TypeScript type);
+exported from `react-markdown-jsonform/editor`.
+
+###### Parameters
+
+* `markdown` (`string`)
+  — current markdown
 
 ###### Returns
 
@@ -739,6 +791,53 @@ For Material UI, install `@jsonforms/material-renderers` and what it needs, and
 pass its `materialRenderers` and `materialCells`.
 Define `renderers` and `cells` outside your component too.
 
+## Editor
+
+To let people write markdown with form fields, use the WYSIWYG editor, which is
+built on [Milkdown][].
+It is a separate entry point, so it does not affect you if you only show forms.
+Install the packages it needs:
+
+```sh
+npm install @milkdown/crepe @milkdown/kit @milkdown/react @prosemirror-adapter/react
+```
+
+```js
+import '@milkdown/crepe/theme/classic.css'
+import React, {useState} from 'react'
+import {createRoot} from 'react-dom/client'
+import {MarkdownEditor} from 'react-markdown-jsonform/editor'
+import 'react-markdown-jsonform/editor.css'
+
+const schema = {
+  type: 'object',
+  properties: {age: {type: 'integer'}, name: {type: 'string'}}
+}
+
+createRoot(document.body).render(<App />)
+
+function App() {
+  const [markdown, setMarkdown] = useState(
+    'Who are you? <!-- {"scope": "#/properties/name"} -->'
+  )
+
+  return (
+    <MarkdownEditor
+      defaultMarkdown={markdown}
+      onMarkdownChange={setMarkdown}
+      schema={schema}
+    />
+  )
+}
+```
+
+* insert a field with the menu above the document, or by typing `/` on an empty
+  line
+* each field has a menu to use another property, and a button to remove it
+* fields are live, so you can try the form, but what is filled in is form data:
+  it goes to `onChange` and never to the markdown
+* parts of the markdown that are not edited are kept as they were written
+
 ## Plugins
 
 We use [unified][github-unified],
@@ -995,6 +1094,8 @@ abide by its terms.
 
 [api-default-url-transform]: #defaulturltransformurl
 
+[api-editor-options]: #editoroptions
+
 [api-extra-props]: #extraprops
 
 [api-form-change]: #formchange
@@ -1005,9 +1106,13 @@ abide by its terms.
 
 [api-markdown-async]: #markdownasync
 
+[api-markdown-editor]: #markdowneditor
+
 [api-markdown-hooks]: #markdownhooks
 
 [api-on-change]: #onchange
+
+[api-on-markdown-change]: #onmarkdownchange
 
 [api-options]: #options
 
@@ -1105,11 +1210,15 @@ abide by its terms.
 
 [jsonforms-uischema]: https://jsonforms.io/docs/uischema/controls
 
+[milkdown]: https://milkdown.dev
+
 [npm-install]: https://docs.npmjs.com/cli/install
 
 [react]: http://reactjs.org
 
 [section-components]: #appendix-b-components
+
+[section-editor]: #editor
 
 [section-forms]: #forms
 
