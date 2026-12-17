@@ -7,9 +7,6 @@
 # react-markdown-jsonform
 
 [![Build][badge-build-image]][badge-build-url]
-[![Coverage][badge-coverage-image]][badge-coverage-url]
-[![Downloads][badge-downloads-image]][badge-downloads-url]
-[![Size][badge-size-image]][badge-size-url]
 
 React component to render markdown, with support for forms.
 
@@ -1076,13 +1073,18 @@ It also removes [form fields][section-forms], unless you use it after
 
 ## Contribute
 
-See [`contributing.md`][health-contributing] in [`remarkjs/.github`][health]
-for ways to get started.
-See [`support.md`][health-support] for ways to get help.
+Found a bug, or need help?
+[Open an issue][github-issues].
+If it also happens in [`react-markdown`][github-react-markdown] itself, please
+report it there.
 
-This project has a [code of conduct][health-coc].
-By interacting with this repository, organization, or community you agree to
-abide by its terms.
+To work on this project:
+
+```sh
+npm install
+npm run example # Show the examples on <http://localhost:8000>.
+npm test # Build, format, lint, and test.
+```
 
 ## License
 
@@ -1120,21 +1122,9 @@ abide by its terms.
 
 [author]: https://espen.codes/
 
-[badge-build-image]: https://github.com/remarkjs/react-markdown/workflows/main/badge.svg
+[badge-build-image]: https://github.com/cantica-tech/react-markdown-jsonform/actions/workflows/main.yml/badge.svg?branch=main
 
-[badge-build-url]: https://github.com/remarkjs/react-markdown/actions
-
-[badge-coverage-image]: https://img.shields.io/codecov/c/github/remarkjs/react-markdown.svg
-
-[badge-coverage-url]: https://codecov.io/github/remarkjs/react-markdown
-
-[badge-downloads-image]: https://img.shields.io/npm/dm/react-markdown.svg
-
-[badge-downloads-url]: https://www.npmjs.com/package/react-markdown
-
-[badge-size-image]: https://img.shields.io/bundlejs/size/react-markdown
-
-[badge-size-url]: https://bundlejs.com/?q=react-markdown
+[badge-build-url]: https://github.com/cantica-tech/react-markdown-jsonform/actions/workflows/main.yml
 
 [commonmark-help]: https://commonmark.org/help/
 
@@ -1159,6 +1149,8 @@ abide by its terms.
 [github-hast-nodes]: https://github.com/syntax-tree/hast#nodes
 
 [github-io-react-markdown]: https://remarkjs.github.io/react-markdown/
+
+[github-issues]: https://github.com/cantica-tech/react-markdown-jsonform/issues
 
 [github-mdx]: https://github.com/mdx-js/mdx/
 
@@ -1197,14 +1189,6 @@ abide by its terms.
 [github-topic-remark-plugin]: https://github.com/topics/remark-plugin
 
 [github-unified]: https://github.com/unifiedjs/unified
-
-[health]: https://github.com/remarkjs/.github
-
-[health-coc]: https://github.com/remarkjs/.github/blob/main/code-of-conduct.md
-
-[health-contributing]: https://github.com/remarkjs/.github/blob/main/contributing.md
-
-[health-support]: https://github.com/remarkjs/.github/blob/main/support.md
 
 [jsonforms]: https://jsonforms.io
 
