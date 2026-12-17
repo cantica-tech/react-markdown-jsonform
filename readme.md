@@ -1107,7 +1107,7 @@ npm test # Build, format, lint, and test.
 
 ## License
 
-[MIT][file-license] © [Espen Hovlandsdal][author]
+[MIT][file-license] © [Espen Hovlandsdal][author] and Olivier Steck
 
 [api-allow-element]: #allowelement
 

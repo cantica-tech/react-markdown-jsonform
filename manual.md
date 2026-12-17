@@ -239,35 +239,38 @@ release with the package attached, and publishes that same package to npm.
 The workflow stops if the tag does not match `version` in `package.json`, is
 not on `main`, or has no section in `changelog.md`.
 
-### Set up publishing to npm
+### Publishing to npm
 
-This is done once.
-Until then, the workflow creates the GitHub release and skips npm.
-
+Publishing is set up: each release is published to npm by the workflow.
 The package is public on npm, even though this repository is private.
 
-1. Publish the first version by hand, because npm only accepts a trusted
-   publisher for a package that exists.
-   Use the package from the GitHub release, which includes the types.
-   Do not publish from your working folder.
+No npm token is stored.
+npm trusts the identity of the workflow, through a trusted publisher in the
+settings of the package on npmjs.com.
+It works as long as these stay as they are:
 
-   ```sh
-   npm login
-   cd "$(mktemp -d)"
-   gh release download v11.1.2 --repo cantica-tech/react-markdown-jsonform --pattern '*.tgz'
-   npm publish ./react-markdown-jsonform-11.1.2.tgz
-   ```
+* the trusted publisher for GitHub Actions: organization `cantica-tech`,
+  repository `react-markdown-jsonform`, workflow `release.yml`, no
+  environment, and allowed to publish
+* the variable `NPM_PUBLISH` of this repository, which is `true`; set it to
+  `false` to create GitHub releases without publishing to npm
+* the name and place of the workflow file, and `id-token: write` on its `npm`
+  job
 
-2. On npmjs.com, in the settings of the package, add a trusted publisher for
-   GitHub Actions: organization `cantica-tech`, repository
-   `react-markdown-jsonform`, workflow `release.yml`.
-3. Turn publishing on:
+If the `npm` job fails, the GitHub release still exists.
+Fix the cause, then run only that job again, which publishes the same package:
 
-   ```sh
-   gh variable set NPM_PUBLISH --body true --repo cantica-tech/react-markdown-jsonform
-   ```
+```sh
+gh run rerun <run-id> --failed --repo cantica-tech/react-markdown-jsonform
+```
 
-No npm token is stored: npm trusts the identity of the workflow.
+* **`404 Not Found` on publish.**
+  npm does not recognize the workflow.
+  Check the organization, repository, and workflow of the trusted publisher.
+* **`403 Forbidden`, “OIDC permission denied for this action”.**
+  npm recognizes the workflow, but the trusted publisher is not allowed to
+  publish.
+  Allow it in the settings of the trusted publisher.
 
 [file-release]: .github/workflows/release.yml
 
