@@ -13,6 +13,7 @@ For every option, see the [readme][].
 * [Change how fields look](#change-how-fields-look)
 * [Let people write documents](#let-people-write-documents)
 * [Common problems](#common-problems)
+* [Release a version](#release-a-version)
 
 ## Install
 
@@ -212,6 +213,63 @@ Save the markdown you get from `onMarkdownChange`, and show it later with
   Pass a different `key` to load another document.
 * **Fields are in a `<div>`, not a `<p>`.**
   This is intended: HTML does not allow form fields in paragraphs.
+
+## Release a version
+
+This part is for maintainers of the package.
+A release starts when a tag such as `v11.2.0` is pushed.
+The [release workflow][file-release] then runs the tests, creates a GitHub
+release with the package attached, and publishes that same package to npm.
+
+1. Merge the work from `development` into `main` with a pull request.
+2. Create a branch `release/<version>` from `main`.
+   On it, set `version` in `package.json` and add a section to `changelog.md`
+   with the heading `## <version> - <date>`, such as `## 11.2.0 - 2027-01-15`.
+   That section becomes the release notes.
+3. Merge that branch into `main` with a pull request.
+4. Tag `main` and push the tag:
+
+   ```sh
+   git checkout main
+   git pull
+   git tag -a v11.2.0 -m "11.2.0"
+   git push origin v11.2.0
+   ```
+
+The workflow stops if the tag does not match `version` in `package.json`, is
+not on `main`, or has no section in `changelog.md`.
+
+### Set up publishing to npm
+
+This is done once.
+Until then, the workflow creates the GitHub release and skips npm.
+
+The package is public on npm, even though this repository is private.
+
+1. Publish the first version by hand, because npm only accepts a trusted
+   publisher for a package that exists.
+   Use the package from the GitHub release, which includes the types.
+   Do not publish from your working folder.
+
+   ```sh
+   npm login
+   cd "$(mktemp -d)"
+   gh release download v11.1.2 --repo cantica-tech/react-markdown-jsonform --pattern '*.tgz'
+   npm publish ./react-markdown-jsonform-11.1.2.tgz
+   ```
+
+2. On npmjs.com, in the settings of the package, add a trusted publisher for
+   GitHub Actions: organization `cantica-tech`, repository
+   `react-markdown-jsonform`, workflow `release.yml`.
+3. Turn publishing on:
+
+   ```sh
+   gh variable set NPM_PUBLISH --body true --repo cantica-tech/react-markdown-jsonform
+   ```
+
+No npm token is stored: npm trusts the identity of the workflow.
+
+[file-release]: .github/workflows/release.yml
 
 [jsonforms-uischema]: https://jsonforms.io/docs/uischema/controls
 
