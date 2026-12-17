@@ -4,6 +4,14 @@
 
 All notable changes will be documented in this file.
 
+## 11.1.2 - 2026-12-18
+
+* [`c33404c`](https://github.com/cantica-tech/react-markdown-jsonform/commit/c33404c)
+  Fix layout of Material UI fields in `MarkdownEditor`, and document how to
+  install them
+* [`d93a00a`](https://github.com/cantica-tech/react-markdown-jsonform/commit/d93a00a)
+  Set `author` in package metadata to the maintainer of this project
+
 ## 11.1.1 - 2026-12-17
 
 * [`d11737e`](https://github.com/cantica-tech/react-markdown-jsonform/commit/d11737e)
