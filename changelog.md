@@ -4,6 +4,17 @@
 
 All notable changes will be documented in this file.
 
+## 11.0.0 - 2026-12-17
+
+* [`a44650f`](https://github.com/cantica-tech/react-markdown-jsonform/commit/a44650f)
+  Add support for JSON Forms fields in markdown,
+  with the `schema`, `uischema`, `data`, `onChange`, `renderers`, and `cells`
+  options
+* [`a44650f`](https://github.com/cantica-tech/react-markdown-jsonform/commit/a44650f)
+  Rename package to `react-markdown-jsonform`
+  **migrate**: install `react-markdown-jsonform` instead of `react-markdown` and
+  update your imports
+
 ## 10.0.0 - 2025-02-20
 
 * [`aaaa40b`](https://github.com/remarkjs/react-markdown/commit/aaaa40b)
