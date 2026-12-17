@@ -1,0 +1,87 @@
+# Release a version when its tag (such as `v11.0.0`) is pushed.
+#
+# Before tagging, on `main`: set `version` in `package.json` and add a
+# `## <version> - <date>` section to `changelog.md`, which becomes the notes.
+#
+# Publishing to npm is off by default, because npm packages are public while
+# this repository may not be. To turn it on, set in the repository settings:
+#
+# * secret `NPM_TOKEN`: npm access token that may publish this package
+# * variable `NPM_PUBLISH`: `true`
+jobs:
+  # Test the tagged commit and attach the resulting package to a GitHub release.
+  release:
+    runs-on: ubuntu-latest
+    permissions:
+      # Needed to create the release.
+      contents: write
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          # All history, to check that the tag is on `main`.
+          fetch-depth: 0
+      - uses: actions/setup-node@v6
+        with:
+          node-version: lts/*
+      - name: Check tag
+        run: |
+          version="$(node --print 'require("./package.json").version')"
+          if [ "$GITHUB_REF_NAME" != "v$version" ]; then
+            echo "::error::Tag $GITHUB_REF_NAME does not match version $version in package.json"
+            exit 1
+          fi
+          if ! git merge-base --is-ancestor HEAD origin/main; then
+            echo "::error::Tag $GITHUB_REF_NAME is not on main"
+            exit 1
+          fi
+      - name: Get notes from changelog
+        run: |
+          awk -v heading="## ${GITHUB_REF_NAME#v} " '
+            /^## / { found = index($0, heading) == 1; next }
+            found
+          ' changelog.md > "$RUNNER_TEMP/notes.md"
+          if ! grep --quiet '[^[:space:]]' "$RUNNER_TEMP/notes.md"; then
+            echo "::error::No section for ${GITHUB_REF_NAME#v} in changelog.md"
+            exit 1
+          fi
+      - run: npm install
+      # Also builds the types that are part of the package.
+      - run: npm test
+      - run: npm pack --pack-destination "$RUNNER_TEMP"
+      - name: Create GitHub release
+        env:
+          GH_TOKEN: ${{github.token}}
+        run: |
+          gh release create "$GITHUB_REF_NAME" "$RUNNER_TEMP"/*.tgz \
+            --notes-file "$RUNNER_TEMP/notes.md" \
+            --title "$GITHUB_REF_NAME" \
+            --verify-tag
+
+  # Publish the package from the GitHub release, so exactly what was tested.
+  npm:
+    if: vars.NPM_PUBLISH == 'true'
+    needs: release
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/setup-node@v6
+        with:
+          node-version: lts/*
+          # Needed for `NODE_AUTH_TOKEN` to be used.
+          registry-url: https://registry.npmjs.org
+      - name: Download package
+        env:
+          GH_TOKEN: ${{github.token}}
+        run: |
+          gh release download "$GITHUB_REF_NAME" \
+            --pattern '*.tgz' \
+            --repo "$GITHUB_REPOSITORY"
+      - run: npm publish ./*.tgz
+        env:
+          NODE_AUTH_TOKEN: ${{secrets.NPM_TOKEN}}
+name: release
+on:
+  push:
+    tags:
+      - v[0-9]+.[0-9]+.[0-9]+

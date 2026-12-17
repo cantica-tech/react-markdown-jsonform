@@ -109,14 +109,14 @@ npm install react-markdown-jsonform
 In Deno with [`esm.sh`][esmsh]:
 
 ```js
-import Markdown from 'https://esm.sh/react-markdown-jsonform@10'
+import Markdown from 'https://esm.sh/react-markdown-jsonform@11'
 ```
 
 In browsers with [`esm.sh`][esmsh]:
 
 ```html
 <script type="module">
-  import Markdown from 'https://esm.sh/react-markdown-jsonform@10?bundle'
+  import Markdown from 'https://esm.sh/react-markdown-jsonform@11?bundle'
 </script>
 ```
 
@@ -774,7 +774,7 @@ versions of Node.js.
 
 When we cut a new major release, we drop support for unmaintained versions of
 Node.
-This means we try to keep the current release line, `react-markdown@10`,
+This means we try to keep the current release line, `react-markdown-jsonform@11`,
 compatible with Node.js 16.
 
 They work in all modern browsers (essentially: everything not IE 11).
