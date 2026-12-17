@@ -21,9 +21,11 @@
   background: rgb(79 70 229 / 5%);
   border: 1px solid rgb(79 70 229 / 30%);
   border-radius: 0.375rem;
+  box-sizing: border-box;
   display: inline-block;
   font-size: 0.875rem;
   margin: 0.125rem;
+  max-width: calc(100% - 0.25rem);
   padding: 0.125rem 0.5rem 0.375rem;
   vertical-align: middle;
   white-space: normal;
@@ -37,6 +39,8 @@
   display: flex;
   gap: 0.5rem;
   justify-content: space-between;
+  /* Room for labels on the border of an input, such as in Material UI. */
+  margin-bottom: 0.375rem;
 }
 
 .markdown-editor-field-bar button,
@@ -46,6 +50,13 @@
   color: rgb(79 70 229);
   cursor: pointer;
   font-size: 0.75rem;
+  padding: 0;
+}
+
+/* The editor styles paragraphs as text, but renderers use them for messages. */
+.milkdown .ProseMirror .markdown-editor-field p {
+  font-size: 0.75rem;
+  line-height: 1.5;
   padding: 0;
 }
 
