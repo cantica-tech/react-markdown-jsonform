@@ -4,6 +4,13 @@
 
 All notable changes will be documented in this file.
 
+## 11.1.1 - 2026-12-17
+
+* [`d11737e`](https://github.com/cantica-tech/react-markdown-jsonform/commit/d11737e)
+  Fix links in package metadata and readme to point to this project
+* [`4380ae3`](https://github.com/cantica-tech/react-markdown-jsonform/commit/4380ae3)
+  Remove `funding` field, which was for the original project
+
 ## 11.1.0 - 2026-12-17
 
 * [`f0cfcd6`](https://github.com/cantica-tech/react-markdown-jsonform/commit/f0cfcd6)
