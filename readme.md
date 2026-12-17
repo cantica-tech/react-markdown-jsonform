@@ -13,6 +13,8 @@ React component to render markdown, with support for forms.
 This is a fork of [`react-markdown`][github-react-markdown] that can render
 [JSON Forms][jsonforms] fields inside markdown.
 
+For a short guide to get started, see the [user manual][file-manual].
+
 ## Feature highlights
 
 * [x] **[safe][section-security] by default**
@@ -1154,6 +1156,8 @@ npm test # Build, format, lint, and test.
 [file-example]: example/
 
 [file-license]: license
+
+[file-manual]: manual.md
 
 [github-awesome-rehype]: https://github.com/rehypejs/awesome-rehype
 
