@@ -65,6 +65,10 @@
   },
   "description": "React component to render markdown",
   "devDependencies": {
+    "@milkdown/crepe": "^7.25.0",
+    "@milkdown/kit": "^7.25.0",
+    "@milkdown/react": "^7.25.0",
+    "@prosemirror-adapter/react": "^0.5.5",
     "@testing-library/react": "^16.0.0",
     "@types/node": "^26.0.0",
     "@types/react": "^19.0.0",
@@ -87,8 +91,16 @@
     "typescript": "^5.0.0",
     "xo": "^4.0.0"
   },
-  "exports": "./index.js",
+  "exports": {
+    ".": "./index.js",
+    "./editor": "./editor.js",
+    "./editor.css": "./editor.css"
+  },
   "files": [
+    "editor.css",
+    "editor.d.ts",
+    "editor.d.ts.map",
+    "editor.js",
     "index.d.ts.map",
     "index.d.ts",
     "index.js",
@@ -112,8 +124,26 @@
   "license": "MIT",
   "name": "react-markdown-jsonform",
   "peerDependencies": {
+    "@milkdown/crepe": "^7.25.0",
+    "@milkdown/kit": "^7.25.0",
+    "@milkdown/react": "^7.25.0",
+    "@prosemirror-adapter/react": "^0.5.0",
     "@types/react": ">=18",
     "react": ">=18"
+  },
+  "peerDependenciesMeta": {
+    "@milkdown/crepe": {
+      "optional": true
+    },
+    "@milkdown/kit": {
+      "optional": true
+    },
+    "@milkdown/react": {
+      "optional": true
+    },
+    "@prosemirror-adapter/react": {
+      "optional": true
+    }
   },
   "prettier": {
     "bracketSpacing": false,
@@ -135,13 +165,15 @@
   "repository": "remarkjs/react-markdown",
   "scripts": {
     "build": "tsc --build --clean && tsc --build && type-coverage",
-    "example": "esbuild example/index.jsx --bundle --define:process.env.NODE_ENV='\"development\"' --jsx=automatic --loader:.md=text --outdir=example --servedir=example --serve=localhost:8000",
+    "example": "esbuild example/editor.jsx example/index.jsx --bundle --define:process.env.NODE_ENV='\"development\"' --jsx=automatic --loader:.md=text --outdir=example --servedir=example --serve=localhost:8000",
     "format": "remark --frail --output --quiet -- . && prettier --log-level warn --write -- . && xo --fix",
-    "test-api": "node --conditions development --experimental-loader=./script/load-jsx.js --no-warnings test.jsx",
+    "test-api": "node --conditions development --experimental-loader=./script/load-jsx.js --no-warnings --test test.jsx test-editor.jsx",
     "test-coverage": "c8 --100 --exclude script/ --reporter lcov -- npm run test-api",
     "test": "npm run build && npm run format && npm run test-coverage"
   },
-  "sideEffects": false,
+  "sideEffects": [
+    "*.css"
+  ],
   "typeCoverage": {
     "atLeast": 100,
     "strict": true

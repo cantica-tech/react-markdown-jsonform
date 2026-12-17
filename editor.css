@@ -1,0 +1,65 @@
+/*
+ * Styles for `MarkdownEditor`.
+ * Also load a theme, such as `@milkdown/crepe/theme/classic.css`.
+ */
+
+/* Only the parts of the editor that are used. */
+@import '@milkdown/crepe/theme/common/prosemirror.css';
+@import '@milkdown/crepe/theme/common/reset.css';
+@import '@milkdown/crepe/theme/common/block-edit.css';
+@import '@milkdown/crepe/theme/common/cursor.css';
+@import '@milkdown/crepe/theme/common/link-tooltip.css';
+@import '@milkdown/crepe/theme/common/list-item.css';
+@import '@milkdown/crepe/theme/common/table.css';
+@import '@milkdown/crepe/theme/common/toolbar.css';
+
+.markdown-editor-bar {
+  padding: 0.5rem;
+}
+
+.markdown-editor-field {
+  background: rgb(79 70 229 / 5%);
+  border: 1px solid rgb(79 70 229 / 30%);
+  border-radius: 0.375rem;
+  display: inline-block;
+  font-size: 0.875rem;
+  margin: 0.125rem;
+  padding: 0.125rem 0.5rem 0.375rem;
+  vertical-align: middle;
+  white-space: normal;
+}
+
+.markdown-editor-field[data-selected] {
+  outline: 2px solid rgb(79 70 229);
+}
+
+.markdown-editor-field-bar {
+  display: flex;
+  gap: 0.5rem;
+  justify-content: space-between;
+}
+
+.markdown-editor-field-bar button,
+.markdown-editor-field-bar select {
+  background: none;
+  border: 0;
+  color: rgb(79 70 229);
+  cursor: pointer;
+  font-size: 0.75rem;
+  padding: 0;
+}
+
+/* The editor resets these; `control` is from the vanilla renderers. */
+.milkdown .markdown-editor-field .control input,
+.milkdown .markdown-editor-field .control select,
+.milkdown .markdown-editor-field .control textarea {
+  background: Field;
+  border: 1px solid rgb(0 0 0 / 40%);
+  border-radius: 0.1875rem;
+  color: FieldText;
+  padding: 0.0625rem 0.25rem;
+}
+
+.markdown-editor-field .control label {
+  margin-right: 0.5rem;
+}
