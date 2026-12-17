@@ -4,10 +4,15 @@
 # `## <version> - <date>` section to `changelog.md`, which becomes the notes.
 #
 # Publishing to npm is off by default, because npm packages are public while
-# this repository may not be. To turn it on, set in the repository settings:
+# this repository may not be. To turn it on:
 #
-# * secret `NPM_TOKEN`: npm access token that may publish this package
-# * variable `NPM_PUBLISH`: `true`
+# * on npmjs.com, in the settings of the package, add a trusted publisher for
+#   GitHub Actions: this repository and the workflow file `release.yml`
+# * in the repository settings, set the variable `NPM_PUBLISH` to `true`
+#
+# No npm token is stored: npm trusts the identity of this workflow (OIDC).
+# The package has to exist on npm before a trusted publisher can be added, so
+# the first version is published by hand.
 jobs:
   # Test the tagged commit and attach the resulting package to a GitHub release.
   release:
@@ -63,12 +68,15 @@ jobs:
     needs: release
     runs-on: ubuntu-latest
     permissions:
+      # Needed to download the package from the release.
       contents: read
+      # Needed to prove to npm that this workflow is the trusted publisher.
+      id-token: write
     steps:
       - uses: actions/setup-node@v6
         with:
           node-version: lts/*
-          # Needed for `NODE_AUTH_TOKEN` to be used.
+          # Registry that `npm publish` sends the package to.
           registry-url: https://registry.npmjs.org
       - name: Download package
         env:
@@ -77,9 +85,8 @@ jobs:
           gh release download "$GITHUB_REF_NAME" \
             --pattern '*.tgz' \
             --repo "$GITHUB_REPOSITORY"
+      # Trusted publishing needs npm 11.5.1 or later, which `lts/*` ships.
       - run: npm publish ./*.tgz
-        env:
-          NODE_AUTH_TOKEN: ${{secrets.NPM_TOKEN}}
 name: release
 on:
   push:
