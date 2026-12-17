@@ -1,9 +1,10 @@
 /* @jsxRuntime automatic @jsxImportSource react */
 
 /**
+ * @import {JsonSchema, UISchemaElement} from '@jsonforms/core'
  * @import {Root} from 'hast'
  * @import {ComponentProps, ReactNode} from 'react'
- * @import {ExtraProps} from 'react-markdown'
+ * @import {ExtraProps, FormChange} from 'react-markdown-jsonform'
  * @import {Plugin} from 'unified'
  */
 
@@ -23,10 +24,16 @@ import {PassThrough} from 'node:stream'
 import {text} from 'node:stream/consumers'
 import test from 'node:test'
 import 'global-jsdom/register'
-import {render, waitFor} from '@testing-library/react'
+import {isStringControl, rankWith} from '@jsonforms/core'
+import {
+  withJsonFormsCellProps,
+  withJsonFormsControlProps
+} from '@jsonforms/react'
+import {vanillaRenderers} from '@jsonforms/vanilla-renderers'
+import {fireEvent, render, waitFor} from '@testing-library/react'
 import {Component} from 'react'
 import {renderToPipeableStream, renderToStaticMarkup} from 'react-dom/server'
-import Markdown, {MarkdownAsync, MarkdownHooks} from 'react-markdown'
+import Markdown, {MarkdownAsync, MarkdownHooks} from 'react-markdown-jsonform'
 import rehypeRaw from 'rehype-raw'
 import rehypeStarryNight from 'rehype-starry-night'
 import remarkGfm from 'remark-gfm'
@@ -35,12 +42,10 @@ import {visit} from 'unist-util-visit'
 
 test('react-markdown (core)', async function (t) {
   await t.test('should expose the public api', async function () {
-    assert.deepEqual(Object.keys(await import('react-markdown')).sort(), [
-      'MarkdownAsync',
-      'MarkdownHooks',
-      'default',
-      'defaultUrlTransform'
-    ])
+    assert.deepEqual(
+      Object.keys(await import('react-markdown-jsonform')).sort(),
+      ['MarkdownAsync', 'MarkdownHooks', 'default', 'defaultUrlTransform']
+    )
   })
 })
 
@@ -1305,3 +1310,319 @@ class ErrorBoundary extends Component {
     return this.state.error ? String(this.state.error) : props.children
   }
 }
+
+test('forms', async function (t) {
+  /** @type {JsonSchema} */
+  const schema = {
+    type: 'object',
+    properties: {
+      age: {type: 'integer'},
+      name: {type: 'string', minLength: 3},
+      personal: {type: 'object', properties: {height: {type: 'number'}}},
+      nationality: {type: 'string', enum: ['DE', 'IT']}
+    }
+  }
+  const age = '<!-- {"scope": "#/properties/age"} -->'
+  const name = '<!-- {"scope": "#/properties/name"} -->'
+
+  await t.test('should leave markers alone w/o `schema`, `data`', function () {
+    assert.equal(
+      renderToStaticMarkup(<Markdown children={'a ' + name} />),
+      '<p>a &lt;!-- {&quot;scope&quot;: &quot;#/properties/name&quot;} --&gt;</p>'
+    )
+  })
+
+  await t.test('should render a field between markdown', function () {
+    const {container} = render(
+      <Markdown
+        children={'# a\n\n' + name + '\n\n*b*'}
+        data={{name: 'Alice'}}
+        schema={schema}
+      />
+    )
+    assert.equal(container.querySelector('h1')?.textContent, 'a')
+    assert.equal(container.querySelector('label')?.textContent, 'Name')
+    assert.equal(container.querySelector('input')?.value, 'Alice')
+    assert.equal(container.querySelector('em')?.textContent, 'b')
+  })
+
+  await t.test('should support nested scopes and enums', function () {
+    const {container} = render(
+      <Markdown
+        children={
+          '<!-- {"scope": "#/properties/personal/properties/height"} -->\n' +
+          '<!-- {"scope": "#/properties/nationality"} -->'
+        }
+        data={{nationality: 'IT', personal: {height: 1.8}}}
+        schema={schema}
+      />
+    )
+    assert.equal(container.querySelector('input')?.value, '1.8')
+    assert.equal(container.querySelector('select')?.value, 'IT')
+  })
+
+  await t.test('should use a `div` for paragraphs with fields', function () {
+    const {container} = render(
+      <Markdown children={'a **' + name + '** b\n\nc'} schema={schema} />
+    )
+    assert.equal(container.querySelectorAll(':scope p input').length, 0)
+    assert.equal(
+      container.querySelectorAll(':scope div > strong input').length,
+      1
+    )
+    assert.equal(container.querySelector('p')?.textContent, 'c')
+  })
+
+  await t.test('should support several markers on a line', function () {
+    const {container} = render(
+      <Markdown children={name + ' x ' + age + ' y'} schema={schema} />
+    )
+    assert.equal(container.querySelectorAll('input').length, 2)
+    assert.match(container.textContent, / x /)
+    assert.match(container.textContent, / y$/)
+  })
+
+  await t.test('should support fields in GFM tables', function () {
+    const {container} = render(
+      <Markdown
+        children={'| a |\n| - |\n| ' + name + ' |'}
+        remarkPlugins={[remarkGfm]}
+        schema={schema}
+      />
+    )
+    assert.equal(container.querySelectorAll(':scope td input').length, 1)
+  })
+
+  await t.test('should support `skipHtml`', function () {
+    const {container} = render(
+      <Markdown children={name + ' x\n\n<!-- y -->'} schema={schema} skipHtml />
+    )
+    assert.equal(container.querySelectorAll('input').length, 1)
+    assert.doesNotMatch(container.textContent, /[xy]/)
+  })
+
+  await t.test('should support `rehype-raw`', function () {
+    const {container} = render(
+      <Markdown
+        children={'<section>' + name + '</section>\n\n<!-- y -->'}
+        rehypePlugins={[rehypeRaw]}
+        schema={schema}
+      />
+    )
+    assert.equal(container.querySelectorAll(':scope section input').length, 1)
+  })
+
+  await t.test('should keep fields w/ `allowedElements`', function () {
+    const {container} = render(
+      <Markdown allowedElements={['p']} children={name} schema={schema} />
+    )
+    assert.equal(container.querySelectorAll('input').length, 1)
+  })
+
+  await t.test('should treat other comments as before', function () {
+    const comments = [
+      '<!-- a -->',
+      '<!-- null -->',
+      '<!-- 1 -->',
+      '<!-- {} -->',
+      '<!-- {"scope": 1} -->',
+      '<!-- {"scope": "a"} -->'
+    ].join('\n')
+    const {container} = render(<Markdown children={comments} schema={schema} />)
+    assert.equal(container.textContent, comments)
+  })
+
+  await t.test('should use controls in `uischema`', function () {
+    /** @type {UISchemaElement & {elements: Array<unknown>}} */
+    const uischema = {
+      type: 'VerticalLayout',
+      elements: [
+        {type: 'Label', text: 'x'},
+        {
+          type: 'HorizontalLayout',
+          elements: [
+            {
+              type: 'Control',
+              label: 'Full name',
+              options: {multi: true},
+              scope: '#/properties/name'
+            }
+          ]
+        }
+      ]
+    }
+    const {container} = render(
+      <Markdown
+        children={name + '\n' + age}
+        schema={schema}
+        uischema={uischema}
+      />
+    )
+    const labels = [...container.querySelectorAll('label')].map(function (d) {
+      return d.textContent
+    })
+    assert.deepEqual(labels, ['Full name', 'Age'])
+    assert.equal(container.querySelectorAll('textarea').length, 1)
+  })
+
+  await t.test('should support `null` as `data`', async function () {
+    /** @type {FormChange | undefined} */
+    let change
+    const {container} = render(
+      <Markdown
+        children={name}
+        data={null}
+        onChange={function (d) {
+          change = d
+        }}
+        schema={schema}
+      />
+    )
+    const input = container.querySelector('input')
+    assert.ok(input)
+    fireEvent.change(input, {target: {value: 'Alice'}})
+    await waitFor(function () {
+      assert.deepEqual(change?.data, {name: 'Alice'})
+    })
+  })
+
+  await t.test('should support `renderers`', async function () {
+    /** @type {FormChange | undefined} */
+    let change
+    const renderers = [
+      ...vanillaRenderers,
+      {
+        renderer: withJsonFormsControlProps(function (props) {
+          return (
+            <button
+              type="button"
+              onClick={function () {
+                props.handleChange(props.path, 'Bob')
+              }}
+            >
+              {props.label}
+            </button>
+          )
+        }),
+        tester: rankWith(10, isStringControl)
+      }
+    ]
+    const {container} = render(
+      <Markdown
+        children={name + '\n' + age}
+        renderers={renderers}
+        schema={schema}
+        onChange={function (d) {
+          change = d
+        }}
+      />
+    )
+    const button = container.querySelector('button')
+    assert.ok(button)
+    assert.equal(button.textContent, 'Name')
+    assert.equal(container.querySelectorAll('input').length, 1)
+    fireEvent.click(button)
+    await waitFor(function () {
+      assert.deepEqual(change?.data, {name: 'Bob'})
+    })
+  })
+
+  await t.test('should throw w/ old, object, `renderers`', function () {
+    assert.throws(function () {
+      // @ts-expect-error: check how the runtime handles the old `renderers`.
+      renderToStaticMarkup(<Markdown children="a" renderers={{}} />)
+    }, /Unexpected `renderers` prop, use `components` instead/)
+  })
+
+  await t.test('should support missing `renderers`, `cells`', function () {
+    const {container} = render(
+      <Markdown
+        cells={undefined}
+        children={name}
+        renderers={undefined}
+        schema={schema}
+      />
+    )
+    assert.equal(container.querySelectorAll('input').length, 1)
+  })
+
+  await t.test('should support `cells`', function () {
+    const cells = [
+      {
+        cell: withJsonFormsCellProps(function (props) {
+          return <output>{props.path}</output>
+        }),
+        tester: rankWith(10, isStringControl)
+      }
+    ]
+    const {container} = render(
+      <Markdown cells={cells} children={name} schema={schema} />
+    )
+    assert.equal(container.querySelector('label')?.textContent, 'Name')
+    assert.equal(container.querySelector('output')?.textContent, 'name')
+  })
+
+  await t.test('should generate a schema from `data`', function () {
+    const {container} = render(<Markdown children={name} data={{name: 'a'}} />)
+    assert.equal(container.querySelector('input')?.value, 'a')
+  })
+
+  await t.test('should call `onChange` and share state', async function () {
+    /** @type {FormChange | undefined} */
+    let change
+    const {container} = render(
+      <Markdown
+        children={name + '\n\na\n\n' + name + '\n' + age}
+        data={{age: 1}}
+        onChange={function (d) {
+          change = d
+        }}
+        schema={schema}
+      />
+    )
+    const inputs = container.querySelectorAll('input')
+    fireEvent.change(inputs[0], {target: {value: 'ab'}})
+
+    await waitFor(function () {
+      assert.deepEqual(change?.data, {age: 1, name: 'ab'})
+    })
+    assert.equal(change?.errors?.length, 1)
+    assert.match(container.textContent, /fewer than 3 characters/)
+    assert.equal(inputs[1].value, 'ab')
+  })
+
+  await t.test('should keep fields and data when editing', async function () {
+    const data = {}
+    const {container, rerender} = render(
+      <Markdown children={'a\n\n' + name} data={data} schema={schema} />
+    )
+    const input = container.querySelector('input')
+    assert.ok(input)
+    fireEvent.change(input, {target: {value: 'Alice'}})
+    rerender(
+      <Markdown children={'# b\n\nc\n\n' + name} data={data} schema={schema} />
+    )
+    assert.equal(container.querySelector('input'), input)
+    assert.equal(input.value, 'Alice')
+    rerender(<Markdown children={age} data={data} schema={schema} />)
+    assert.equal(container.querySelector('label')?.textContent, 'Age')
+  })
+
+  await t.test('should support SSR and `MarkdownAsync`', async function () {
+    const chunks = text(
+      renderToPipeableStream(
+        <MarkdownAsync children={name} data={{name: 'Al'}} schema={schema} />
+      ).pipe(new PassThrough())
+    )
+    assert.match(await chunks, /<input[^>]+value="Al"/)
+  })
+
+  await t.test('should support `MarkdownHooks`', async function () {
+    const {container} = render(
+      <MarkdownHooks children={name} schema={schema} />
+    )
+    await waitFor(function () {
+      assert.equal(container.querySelectorAll('input').length, 1)
+    })
+  })
+})

@@ -7,8 +7,9 @@
     "emitDeclarationOnly": true,
     "exactOptionalPropertyTypes": true,
     "jsx": "preserve",
-    "lib": ["dom", "es2022"],
+    "lib": ["dom", "dom.iterable", "es2022"],
     "module": "node16",
+    "skipLibCheck": true,
     "strict": true,
     "target": "es2022",
     "types": ["node"]

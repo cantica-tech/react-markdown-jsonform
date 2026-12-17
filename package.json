@@ -48,6 +48,9 @@
     "vanchagreen <vanchagreen@gmail.com>"
   ],
   "dependencies": {
+    "@jsonforms/core": "^3.9.0",
+    "@jsonforms/react": "^3.9.0",
+    "@jsonforms/vanilla-renderers": "^3.9.0",
     "@types/hast": "^3.0.0",
     "@types/mdast": "^4.0.0",
     "devlop": "^1.0.0",
@@ -107,7 +110,7 @@
     "unified"
   ],
   "license": "MIT",
-  "name": "react-markdown",
+  "name": "react-markdown-jsonform",
   "peerDependencies": {
     "@types/react": ">=18",
     "react": ">=18"

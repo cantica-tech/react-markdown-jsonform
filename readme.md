@@ -4,14 +4,17 @@
   * update the version of the link for `commonmark-html` once in a while
 -->
 
-# react-markdown
+# react-markdown-jsonform
 
 [![Build][badge-build-image]][badge-build-url]
 [![Coverage][badge-coverage-image]][badge-coverage-url]
 [![Downloads][badge-downloads-image]][badge-downloads-url]
 [![Size][badge-size-image]][badge-size-url]
 
-React component to render markdown.
+React component to render markdown, with support for forms.
+
+This is a fork of [`react-markdown`][github-react-markdown] that can render
+[JSON Forms][jsonforms] fields inside markdown.
 
 ## Feature highlights
 
@@ -23,6 +26,8 @@ React component to render markdown.
   (many plugins you can pick and choose from)
 * [x] **[compliant][section-syntax]**
   (100% to CommonMark, 100% to GFM with a plugin)
+* [x] **[forms][section-forms]**
+  (place form fields in markdown with comments)
 
 ## Contents
 
@@ -38,7 +43,9 @@ React component to render markdown.
   * [`AllowElement`](#allowelement)
   * [`Components`](#components)
   * [`ExtraProps`](#extraprops)
+  * [`FormChange`](#formchange)
   * [`HooksOptions`](#hooksoptions)
+  * [`OnChange`](#onchange)
   * [`Options`](#options)
   * [`UrlTransform`](#urltransform)
 * [Examples](#examples)
@@ -46,6 +53,7 @@ React component to render markdown.
   * [Use a plugin with options](#use-a-plugin-with-options)
   * [Use custom components (syntax highlight)](#use-custom-components-syntax-highlight)
   * [Use remark and rehype plugins (math)](#use-remark-and-rehype-plugins-math)
+* [Forms](#forms)
 * [Plugins](#plugins)
 * [Syntax](#syntax)
 * [Compatibility](#compatibility)
@@ -95,20 +103,20 @@ This package is [ESM only][esm].
 In Node.js (version 16+), install with [npm][npm-install]:
 
 ```sh
-npm install react-markdown
+npm install react-markdown-jsonform
 ```
 
 In Deno with [`esm.sh`][esmsh]:
 
 ```js
-import Markdown from 'https://esm.sh/react-markdown@10'
+import Markdown from 'https://esm.sh/react-markdown-jsonform@10'
 ```
 
 In browsers with [`esm.sh`][esmsh]:
 
 ```html
 <script type="module">
-  import Markdown from 'https://esm.sh/react-markdown@10?bundle'
+  import Markdown from 'https://esm.sh/react-markdown-jsonform@10?bundle'
 </script>
 ```
 
@@ -119,7 +127,7 @@ A basic hello world:
 ```js
 import React from 'react'
 import {createRoot} from 'react-dom/client'
-import Markdown from 'react-markdown'
+import Markdown from 'react-markdown-jsonform'
 
 const markdown = '# Hi, *Pluto*!'
 
@@ -145,7 +153,7 @@ URLs directly):
 ```js
 import React from 'react'
 import {createRoot} from 'react-dom/client'
-import Markdown from 'react-markdown'
+import Markdown from 'react-markdown-jsonform'
 import remarkGfm from 'remark-gfm'
 
 const markdown = `Just a link: www.nasa.gov.`
@@ -179,7 +187,9 @@ It also exports the additional [TypeScript][] types
 [`AllowElement`][api-allow-element],
 [`Components`][api-components],
 [`ExtraProps`][api-extra-props],
+[`FormChange`][api-form-change],
 [`HooksOptions`][api-hooks-options],
+[`OnChange`][api-on-change],
 [`Options`][api-options],
 and
 [`UrlTransform`][api-url-transform].
@@ -279,7 +289,7 @@ Map tag names to components (TypeScript type).
 ###### Type
 
 ```ts
-import type {ExtraProps} from 'react-markdown'
+import type {ExtraProps} from 'react-markdown-jsonform'
 import type {ComponentProps, ElementType} from 'react'
 
 type Components = {
@@ -296,6 +306,18 @@ Extra fields we pass to components (TypeScript type).
 * `node` ([`Element` from `hast`][github-hast-element], optional)
   — original node
 
+### `FormChange`
+
+State of the form (TypeScript type).
+
+###### Fields
+
+* `data` (`unknown`)
+  — current form data
+* `errors` (`Array<ErrorObject>` from `ajv`, optional)
+  — validation errors;
+  empty if `data` is valid
+
 ### `HooksOptions`
 
 Configuration for [`MarkdownHooks`][api-markdown-hooks] (TypeScript type);
@@ -310,6 +332,19 @@ extends the regular [`Options`][api-options] with a `fallback` prop.
 * `fallback` (`ReactNode`, optional)
   — content to render while the processor processing the markdown
 
+### `OnChange`
+
+Handle a change in the form (TypeScript type).
+
+###### Parameters
+
+* `change` ([`FormChange`][api-form-change])
+  — current form data and its validation errors
+
+###### Returns
+
+Nothing (`undefined`).
+
 ### `Options`
 
 Configuration (TypeScript type).
@@ -322,13 +357,21 @@ Configuration (TypeScript type).
 * `allowedElements` (`Array<string>`, default: all tag names)
   — tag names to allow;
   cannot combine w/ `disallowedElements`
+* `cells` (`Array<JsonFormsCellRendererRegistryEntry>`, default:
+  `vanillaCells` from `@jsonforms/vanilla-renderers`)
+  — JSON Forms cells, used by `renderers` for the bare inputs
 * `children` (`string`, optional)
   — markdown
 * `components` ([`Components`][api-components], optional)
   — map tag names to components
+* `data` (`unknown`, optional)
+  — form data for the fields in the markdown;
+  see [Forms][section-forms]
 * `disallowedElements` (`Array<string>`, default: `[]`)
   — tag names to disallow;
   cannot combine w/ `allowedElements`
+* `onChange` ([`OnChange`][api-on-change], optional)
+  — called initially and when the form data or its validation errors change
 * `rehypePlugins` (`Array<Plugin>`, optional)
   — list of [rehype plugins][github-rehype-plugins] to use
 * `remarkPlugins` (`Array<Plugin>`, optional)
@@ -337,8 +380,18 @@ Configuration (TypeScript type).
   ([`Options` from `remark-rehype`][github-remark-rehype-options],
   optional)
   — options to pass through to `remark-rehype`
+* `renderers` (`Array<JsonFormsRendererRegistryEntry>`, default:
+  `vanillaRenderers` from `@jsonforms/vanilla-renderers`)
+  — JSON Forms renderers for the fields;
+  see [Forms][section-forms]
+* `schema` (`JsonSchema`, default: generated from `data`)
+  — JSON schema that describes `data`
 * `skipHtml` (`boolean`, default: `false`)
-  — ignore HTML in markdown completely
+  — ignore HTML in markdown completely;
+  form fields are still rendered
+* `uischema` (`UISchemaElement`, optional)
+  — JSON Forms UI schema,
+  whose controls configure the fields with the same `scope`
 * `unwrapDisallowed` (`boolean`, default: `false`)
   — extract (unwrap) what’s in disallowed elements;
   normally when say `strong` is not allowed, it and it’s children are dropped,
@@ -375,7 +428,7 @@ which adds support for strikethrough, tables, tasklists and URLs directly:
 ```js
 import React from 'react'
 import {createRoot} from 'react-dom/client'
-import Markdown from 'react-markdown'
+import Markdown from 'react-markdown-jsonform'
 import remarkGfm from 'remark-gfm'
 
 const markdown = `A paragraph with *emphasis* and **strong importance**.
@@ -445,7 +498,7 @@ strikethrough:
 ```js
 import React from 'react'
 import {createRoot} from 'react-dom/client'
-import Markdown from 'react-markdown'
+import Markdown from 'react-markdown-jsonform'
 import remarkGfm from 'remark-gfm'
 
 const markdown = 'This ~is not~ strikethrough, but ~~this is~~!'
@@ -481,7 +534,7 @@ In this case, we apply syntax highlighting with the seriously super amazing
 ```js
 import React from 'react'
 import {createRoot} from 'react-dom/client'
-import Markdown from 'react-markdown'
+import Markdown from 'react-markdown-jsonform'
 import {Prism as SyntaxHighlighter} from 'react-syntax-highlighter'
 import {dark} from 'react-syntax-highlighter/dist/esm/styles/prism'
 
@@ -543,7 +596,7 @@ is used to support math in markdown, and a transform plugin
 ```js
 import React from 'react'
 import {createRoot} from 'react-dom/client'
-import Markdown from 'react-markdown'
+import Markdown from 'react-markdown-jsonform'
 import rehypeKatex from 'rehype-katex'
 import remarkMath from 'remark-math'
 import 'katex/dist/katex.min.css' // `rehype-katex` does not import the CSS for you
@@ -576,6 +629,114 @@ createRoot(document.body).render(
 ```
 
 </details>
+
+## Forms
+
+Pass `schema` (or `data`) to render comments that contain a `scope` as form
+fields.
+The scope is a JSON pointer into the schema, as in the
+[UI schema of JSON Forms][jsonforms-uischema].
+
+```js
+import React, {useState} from 'react'
+import {createRoot} from 'react-dom/client'
+import Markdown from 'react-markdown-jsonform'
+import remarkGfm from 'remark-gfm'
+
+const markdown = `# Registration
+
+Tell us *who* you are:
+
+<!-- {"scope": "#/properties/name"} -->
+
+| Question | Answer |
+| - | - |
+| Your age | <!-- {"scope": "#/properties/personalData/properties/age"} --> |
+`
+
+const schema = {
+  type: 'object',
+  properties: {
+    name: {type: 'string', minLength: 3},
+    personalData: {type: 'object', properties: {age: {type: 'integer'}}}
+  }
+}
+
+const uischema = {
+  type: 'VerticalLayout',
+  elements: [
+    {type: 'Control', scope: '#/properties/name', label: 'Full name'}
+  ]
+}
+
+createRoot(document.body).render(<App />)
+
+function App() {
+  const [data, setData] = useState({})
+
+  return (
+    <Markdown
+      children={markdown}
+      data={data}
+      onChange={({data}) => setData(data)}
+      remarkPlugins={[remarkGfm]}
+      schema={schema}
+      uischema={uischema}
+    />
+  )
+}
+```
+
+* all fields in a document share their data and validation
+* if `uischema` has a control with the same `scope`, its `label`, `options`, and
+  `rule` are used;
+  otherwise you get a default control
+* layouts, labels, and groups in `uischema` are ignored, including rules on
+  them, because the markdown is the layout
+* paragraphs that contain fields are rendered as `<div>` instead of `<p>`,
+  because HTML does not allow the fields in paragraphs
+* comments without a `scope` that starts with `#/` are handled like other HTML
+* if a line *starts* with a comment, CommonMark treats that whole line as HTML,
+  so markdown after the comment on that line does not work
+* define `schema`, `uischema`, and `data` outside your component or keep them in
+  state: new objects on every render reset the form
+* fields are rendered with the vanilla renderers of JSON Forms by default, which
+  are plain HTML form elements with class names but no CSS
+
+To render fields differently, pass `renderers` and `cells`.
+They replace the defaults, so include the default ones if you only want to add
+to them.
+For example, to use your own component for booleans:
+
+```js
+import {isBooleanControl, rankWith} from '@jsonforms/core'
+import {withJsonFormsControlProps} from '@jsonforms/react'
+import {vanillaRenderers} from '@jsonforms/vanilla-renderers'
+
+const renderers = [
+  ...vanillaRenderers,
+  {
+    tester: rankWith(10, isBooleanControl),
+    renderer: withJsonFormsControlProps(Toggle)
+  }
+]
+
+function Toggle({data, handleChange, label, path}) {
+  return (
+    <button
+      aria-pressed={Boolean(data)}
+      onClick={() => handleChange(path, !data)}
+      type="button"
+    >
+      {label}
+    </button>
+  )
+}
+```
+
+For Material UI, install `@jsonforms/material-renderers` and what it needs, and
+pass its `materialRenderers` and `materialCells`.
+Define `renderers` and `cells` outside your component too.
 
 ## Plugins
 
@@ -661,7 +822,7 @@ can spare the bundle size (±60kb minzipped), then you can use
 ```js
 import React from 'react'
 import {createRoot} from 'react-dom/client'
-import Markdown from 'react-markdown'
+import Markdown from 'react-markdown-jsonform'
 import rehypeRaw from 'rehype-raw'
 
 const markdown = `<div class="note">
@@ -799,6 +960,8 @@ be insecure.
 To make sure the content is completely safe, even after what plugins do,
 use [`rehype-sanitize`][github-rehype-sanitize].
 It lets you define your own schema of what is and isn’t allowed.
+It also removes [form fields][section-forms], unless you use it after
+[`rehype-raw`][github-rehype-raw] and turn on `allowComments` in its schema.
 
 ## Related
 
@@ -833,6 +996,8 @@ abide by its terms.
 
 [api-extra-props]: #extraprops
 
+[api-form-change]: #formchange
+
 [api-hooks-options]: #hooksoptions
 
 [api-markdown]: #markdown
@@ -840,6 +1005,8 @@ abide by its terms.
 [api-markdown-async]: #markdownasync
 
 [api-markdown-hooks]: #markdownhooks
+
+[api-on-change]: #onchange
 
 [api-options]: #options
 
@@ -889,6 +1056,8 @@ abide by its terms.
 
 [github-micromark]: https://github.com/micromark/micromark
 
+[github-react-markdown]: https://github.com/remarkjs/react-markdown
+
 [github-react-remark]: https://github.com/remarkjs/react-remark
 
 [github-react-syntax-highlighter]: https://github.com/react-syntax-highlighter/react-syntax-highlighter
@@ -929,11 +1098,17 @@ abide by its terms.
 
 [health-support]: https://github.com/remarkjs/.github/blob/main/support.md
 
+[jsonforms]: https://jsonforms.io
+
+[jsonforms-uischema]: https://jsonforms.io/docs/uischema/controls
+
 [npm-install]: https://docs.npmjs.com/cli/install
 
 [react]: http://reactjs.org
 
 [section-components]: #appendix-b-components
+
+[section-forms]: #forms
 
 [section-plugins]: #plugins
 
