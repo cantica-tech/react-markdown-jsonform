@@ -135,6 +135,7 @@
   "repository": "remarkjs/react-markdown",
   "scripts": {
     "build": "tsc --build --clean && tsc --build && type-coverage",
+    "example": "esbuild example/index.jsx --bundle --define:process.env.NODE_ENV='\"development\"' --jsx=automatic --loader:.md=text --outdir=example --servedir=example --serve=localhost:8000",
     "format": "remark --frail --output --quiet -- . && prettier --log-level warn --write -- . && xo --fix",
     "test-api": "node --conditions development --experimental-loader=./script/load-jsx.js --no-warnings test.jsx",
     "test-coverage": "c8 --100 --exclude script/ --reporter lcov -- npm run test-api",

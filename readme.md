@@ -636,6 +636,7 @@ Pass `schema` (or `data`) to render comments that contain a `scope` as form
 fields.
 The scope is a JSON pointer into the schema, as in the
 [UI schema of JSON Forms][jsonforms-uischema].
+For an example that you can run, see [`example/`][file-example].
 
 ```js
 import React, {useState} from 'react'
@@ -1037,6 +1038,8 @@ abide by its terms.
 [esm]: https://gist.github.com/sindresorhus/a39789f98801d908bbc7ff3ecc99d99c
 
 [esmsh]: https://esm.sh
+
+[file-example]: example/
 
 [file-license]: license
 
