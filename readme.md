@@ -784,9 +784,26 @@ function Toggle({data, handleChange, label, path}) {
 }
 ```
 
-For Material UI, install `@jsonforms/material-renderers` and what it needs, and
-pass its `materialRenderers` and `materialCells`.
-Define `renderers` and `cells` outside your component too.
+For Material UI, install its renderers and what they need:
+
+```sh
+npm install @jsonforms/material-renderers @mui/material @mui/icons-material @mui/x-date-pickers @emotion/react @emotion/styled
+```
+
+Then pass them, to `Markdown` or to the [editor][section-editor]:
+
+```js
+import {materialCells, materialRenderers} from '@jsonforms/material-renderers'
+
+<Markdown
+  cells={materialCells}
+  children={markdown}
+  renderers={materialRenderers}
+  schema={schema}
+/>
+```
+
+Define your own `renderers` and `cells` outside your component too.
 
 ## Editor
 
