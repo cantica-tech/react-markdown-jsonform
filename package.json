@@ -106,10 +106,6 @@
     "index.js",
     "lib/"
   ],
-  "funding": {
-    "type": "opencollective",
-    "url": "https://opencollective.com/unified"
-  },
   "keywords": [
     "ast",
     "commonmark",
