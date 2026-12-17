@@ -4,6 +4,11 @@
 
 All notable changes will be documented in this file.
 
+## 11.1.3 - 2026-12-18
+
+* [`5ee5033`](https://github.com/cantica-tech/react-markdown-jsonform/commit/5ee5033)
+  Add a user manual, linked from the readme
+
 ## 11.1.2 - 2026-12-18
 
 * [`c33404c`](https://github.com/cantica-tech/react-markdown-jsonform/commit/c33404c)
