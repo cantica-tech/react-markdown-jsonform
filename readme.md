@@ -42,6 +42,7 @@ For a short guide to get started, see the [user manual][file-manual].
   * [`MarkdownHooks`](#markdownhooks)
   * [`MarkdownEditor`](#markdowneditor)
   * [`defaultUrlTransform(url)`](#defaulturltransformurl)
+  * [`getSchema(markdown[, schema])`](#getschemamarkdown-schema)
   * [`AllowElement`](#allowelement)
   * [`Components`](#components)
   * [`EditorOptions`](#editoroptions)
@@ -58,6 +59,7 @@ For a short guide to get started, see the [user manual][file-manual].
   * [Use custom components (syntax highlight)](#use-custom-components-syntax-highlight)
   * [Use remark and rehype plugins (math)](#use-remark-and-rehype-plugins-math)
 * [Forms](#forms)
+  * [Define fields in the document](#define-fields-in-the-document)
 * [Editor](#editor)
 * [Plugins](#plugins)
 * [Syntax](#syntax)
@@ -184,8 +186,9 @@ createRoot(document.body).render(
 This package exports the identifiers
 [`MarkdownAsync`][api-markdown-async],
 [`MarkdownHooks`][api-markdown-hooks],
+[`defaultUrlTransform`][api-default-url-transform],
 and
-[`defaultUrlTransform`][api-default-url-transform].
+[`getSchema`][api-get-schema].
 The default export is [`Markdown`][api-markdown].
 
 It also exports the additional [TypeScript][] types
@@ -285,6 +288,26 @@ and URLs relative to the current protocol (such as `/something`).
 ###### Returns
 
 Safe URL (`string`).
+
+### `getSchema(markdown[, schema])`
+
+Get the JSON schema for the fields that a document
+[defines][section-define-fields],
+for example to check answers on a server.
+
+###### Parameters
+
+* `markdown` (`string`)
+  — markdown document
+* `schema` (`JsonSchema`, optional)
+  — schema to add the definitions to;
+  its own properties win over definitions in the document;
+  it is not changed
+
+###### Returns
+
+Schema with the definitions in the document (`JsonSchema`);
+`schema` itself if the document defines nothing.
 
 ### `AllowElement`
 
@@ -436,7 +459,9 @@ Configuration (TypeScript type).
   — JSON Forms renderers for the fields;
   see [Forms][section-forms]
 * `schema` (`JsonSchema`, default: generated from `data`)
-  — JSON schema that describes `data`
+  — JSON schema that describes `data`;
+  fields [defined in the markdown][section-define-fields] are added where it
+  has no such property
 * `skipHtml` (`boolean`, default: `false`)
   — ignore HTML in markdown completely;
   form fields are still rendered
@@ -815,6 +840,48 @@ import {materialCells, materialRenderers} from '@jsonforms/material-renderers'
 
 Define your own `renderers` and `cells` outside your component too.
 
+### Define fields in the document
+
+A document can define its own fields, so that it does not need a `schema`.
+Add a `schema` for the property to one of its comments:
+
+```markdown
+How old are you?
+<!-- {"path": "#/age", "schema": {"type": "integer", "title": "Age", "minimum": 0}, "required": true} -->
+
+Again, for the record: <!-- {"path": "#/age"} -->
+```
+
+* a document with a definition is a form, even without `schema` or `data`
+* one comment per property is enough: other comments with the same `path` are
+  the same field;
+  if there are several definitions for a property, the first one is used
+* properties in the `schema` prop win over definitions in the document,
+  so a schema that you control cannot be changed by a document
+* nested paths such as `#/personalData/age` create the objects on the way;
+  definitions inside something that is not an object, or that is a `$ref`, are
+  ignored
+* `"required": true` makes an answer required
+* definitions support a `type` of `string`, `number`, `integer`, or `boolean`,
+  and the keywords `title`, `description`, `enum`, `default`, `minimum`,
+  `maximum` (numbers), `minLength`, `maxLength`, and `format` (strings: `date`,
+  `date-time`, `email`, `time`, or `uri`);
+  other keywords, such as `pattern`, are dropped, because documents may come
+  from people you do not trust
+* any comment can have `options`, which apply to that one comment and win over
+  the control in `uischema`, such as `{"path": "#/bio", "options": {"multi":
+  true}}` for a text area;
+  values of options can be booleans, numbers, strings, or lists of those
+* to check answers on a server, get the same schema with
+  [`getSchema`][api-get-schema]:
+
+```js
+import Ajv from 'ajv'
+import {getSchema} from 'react-markdown-jsonform'
+
+const valid = new Ajv().validate(getSchema(markdown), answers)
+```
+
 ## Editor
 
 To let people write markdown with form fields, use the WYSIWYG editor, which is
@@ -861,6 +928,9 @@ function App() {
 * fields are live, so you can try the form, but what is filled in is form data:
   it goes to `onChange` and never to the markdown
 * parts of the markdown that are not edited are kept as they were written
+* definitions in the document are kept, and offered in the menus;
+  when a field with a definition is removed or changed to another property,
+  the definition moves to another field for the same property, if there is one
 
 ## Plugins
 
@@ -1129,6 +1199,8 @@ npm test # Build, format, lint, and test.
 
 [api-form-change]: #formchange
 
+[api-get-schema]: #getschemamarkdown-schema
+
 [api-hooks-options]: #hooksoptions
 
 [api-markdown]: #markdown
@@ -1230,6 +1302,8 @@ npm test # Build, format, lint, and test.
 [react]: http://reactjs.org
 
 [section-components]: #appendix-b-components
+
+[section-define-fields]: #define-fields-in-the-document
 
 [section-editor]: #editor
 

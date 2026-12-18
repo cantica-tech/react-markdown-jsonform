@@ -15,3 +15,4 @@ export {
   Markdown as default,
   defaultUrlTransform
 } from './lib/index.js'
+export {getSchema} from './lib/schema.js'

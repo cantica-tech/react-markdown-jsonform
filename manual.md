@@ -9,6 +9,7 @@ For every option, see the [readme][].
 * [Install](#install)
 * [Show markdown](#show-markdown)
 * [Add form fields](#add-form-fields)
+* [Define fields in the document](#define-fields-in-the-document)
 * [Read and check the answers](#read-and-check-the-answers)
 * [Change how fields look](#change-how-fields-look)
 * [Let people write documents](#let-people-write-documents)
@@ -111,6 +112,45 @@ Only controls are used.
 Layouts and groups in `uischema` are ignored, because the markdown is the
 layout.
 
+## Define fields in the document
+
+A document can also describe its own fields, so you do not need a schema.
+Put a `schema` for the property in the comment of the field:
+
+```markdown
+How old are you?
+<!-- {"path": "#/age", "schema": {"type": "integer", "title": "Age", "minimum": 0}, "required": true} -->
+```
+
+Render it without any form props:
+
+```js
+<Markdown>{markdown}</Markdown>
+```
+
+* write the `schema` once per property: other comments with the same `path`
+  are the same field
+* `"required": true` makes an answer required
+* a property can be a `string`, `number`, `integer`, or `boolean`, with
+  `title`, `description`, `enum` (a choice), `default`, `minimum` and
+  `maximum` for numbers, and `minLength`, `maxLength`, and `format` (`date`,
+  `date-time`, `email`, `time`, or `uri`) for strings;
+  anything else is dropped
+* if you also pass a `schema`, its properties win: a document cannot change
+  them
+* `options` in any comment apply to that one field, such as
+  `"options": {"multi": true}` for a bigger text field
+
+To check the answers on your server, get the same schema with `getSchema`:
+
+```js
+import Ajv from 'ajv'
+import {getSchema} from 'react-markdown-jsonform'
+
+const schema = getSchema(markdown)
+const valid = new Ajv().validate(schema, answers)
+```
+
 ## Read and check the answers
 
 `onChange` is called each time someone changes a field, with:
@@ -197,6 +237,7 @@ In the editor:
 * use the menu on a field to point it at another property, or its button to
   remove it
 * try the fields: what you fill in goes to `onChange`, never into the markdown
+* fields that the document defines are kept, and you can insert them too
 
 Save the markdown you get from `onMarkdownChange`, and show it later with
 `Markdown` and the same schema.
@@ -208,7 +249,8 @@ Save the markdown you get from `onMarkdownChange`, and show it later with
   component, so they are new objects on every render.
   Define them outside the component or keep them in state.
 * **A comment shows no field.**
-  Its `path` must start with `#/` and you must pass `schema` or `data`.
+  Its `path` must start with `#/`, and you must pass `schema` or `data`, or
+  define a field in the document.
 * **Markdown after a field is shown as plain text.**
   When a line starts with a comment, markdown treats the whole line as HTML.
   Put some text before the comment, or put it on a line of its own.
