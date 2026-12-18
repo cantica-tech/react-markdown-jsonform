@@ -4,6 +4,16 @@
 
 All notable changes will be documented in this file.
 
+## 11.2.0 - 2026-12-18
+
+* [`5e27b44`](https://github.com/cantica-tech/react-markdown-jsonform/commit/5e27b44)
+  Add support for writing fields as a `path`,
+  such as `<!-- {"path": "#/personalData/age"} -->`,
+  instead of a `scope`, such as
+  `<!-- {"scope": "#/properties/personalData/properties/age"} -->`;
+  scopes still work, and `MarkdownEditor` writes paths, so documents it saves
+  need this version or later to show their fields
+
 ## 11.1.4 - 2026-12-18
 
 * [`a030c8d`](https://github.com/cantica-tech/react-markdown-jsonform/commit/a030c8d)
