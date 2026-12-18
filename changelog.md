@@ -4,6 +4,17 @@
 
 All notable changes will be documented in this file.
 
+## 11.4.0 - 2026-12-18
+
+* [`0552710`](https://github.com/cantica-tech/react-markdown-jsonform/commit/0552710)
+  Add a dialog to `MarkdownEditor` to create fields that the document
+  defines, from “New field…” in the insert menu and the `/` menu,
+  and to edit them with a ✎ button;
+  renaming a field updates every field for the property in one step that can
+  be undone
+* [`0ec3f59`](https://github.com/cantica-tech/react-markdown-jsonform/commit/0ec3f59)
+  Add fields that the document defines to the example
+
 ## 11.3.0 - 2026-12-18
 
 * [`999e993`](https://github.com/cantica-tech/react-markdown-jsonform/commit/999e993)
