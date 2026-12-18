@@ -4,6 +4,18 @@
 
 All notable changes will be documented in this file.
 
+## 11.3.0 - 2026-12-18
+
+* [`999e993`](https://github.com/cantica-tech/react-markdown-jsonform/commit/999e993)
+  Add support for defining fields in the document,
+  such as
+  `<!-- {"path": "#/age", "schema": {"type": "integer"}, "required": true} -->`,
+  so that a document is a form without a `schema`;
+  add `options` per field, and `getSchema` to get the schema of a document;
+  `MarkdownEditor` keeps definitions and options;
+  a document with a definition is now rendered as a form without `schema` or
+  `data`
+
 ## 11.2.0 - 2026-12-18
 
 * [`5e27b44`](https://github.com/cantica-tech/react-markdown-jsonform/commit/5e27b44)
