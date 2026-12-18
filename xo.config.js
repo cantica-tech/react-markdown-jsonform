@@ -52,7 +52,9 @@ const xoConfig = [
     },
     space: true
   },
-  {rules: {'prefer-arrow-callback': 'off'}}
+  {rules: {'prefer-arrow-callback': 'off'}},
+  // Tests are long by nature: one file per entry point reads better.
+  {files: ['test*.jsx'], rules: {'max-lines': 'off'}}
 ]
 
 export default xoConfig

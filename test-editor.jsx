@@ -48,8 +48,8 @@ const schema = {
     person: {$ref: '#/definitions/person'}
   }
 }
-const age = '<!-- {"scope": "#/properties/age"} -->'
-const name = '<!-- {"scope": "#/properties/name"} -->'
+const age = '<!-- {"path": "#/age"} -->'
+const name = '<!-- {"path": "#/name"} -->'
 
 test('react-markdown-jsonform/editor', async function (t) {
   t.afterEach(cleanup)
@@ -118,7 +118,7 @@ test('react-markdown-jsonform/editor', async function (t) {
     fireEvent.click(remove)
     await waitFor(function () {
       assert.equal(findFields(container).length, 0)
-      assert.equal(changes.at(-1)?.includes('scope'), false)
+      assert.equal(changes.at(-1)?.includes('<!--'), false)
     })
   })
 
@@ -132,6 +132,46 @@ test('react-markdown-jsonform/editor', async function (t) {
       assert.equal(
         changes.at(-1)?.trim(),
         age + name + ' *x* ' + age + '\n\n<!-- y -->\n\nz'
+      )
+    })
+  })
+
+  await t.test('should keep scopes that are not edited', async function () {
+    const scope = '<!-- {"scope": "#/properties/name"} -->'
+    const {changes, container, insert} = await setup({
+      defaultMarkdown: 'a\n\nb ' + scope
+    })
+    assert.equal(findField(container, 'select')?.value, '#/properties/name')
+    fireEvent.change(insert, {target: {value: '#/properties/age'}})
+    await waitFor(function () {
+      assert.equal(changes.at(-1)?.trim(), age + 'a\n\nb ' + scope)
+    })
+  })
+
+  await t.test('should write a path for an edited scope', async function () {
+    const {changes, container} = await setup({
+      defaultMarkdown: 'a <!-- {"scope": "#/properties/name"} -->'
+    })
+    const select = findField(container, 'select')
+    assert.ok(select)
+    fireEvent.change(select, {target: {value: '#/properties/age'}})
+    await waitFor(function () {
+      assert.equal(changes.at(-1)?.trim(), 'a ' + age)
+    })
+  })
+
+  await t.test('should keep scopes that are not a path', async function () {
+    const items = '<!-- {"scope": "#/properties/list/items"} -->'
+    const other = '<!-- {"scope": "#/items/x"} -->'
+    const {changes, insert} = await setup({
+      defaultMarkdown:
+        '<!-- {"scope": "#/properties/name"} --> ' + items + ' ' + other
+    })
+    fireEvent.change(insert, {target: {value: '#/properties/age'}})
+    await waitFor(function () {
+      assert.equal(
+        changes.at(-1)?.trim(),
+        age + name + ' ' + items + ' ' + other
       )
     })
   })
