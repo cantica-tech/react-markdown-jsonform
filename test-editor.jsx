@@ -214,11 +214,10 @@ test('react-markdown-jsonform/editor', async function (t) {
     paste(container, {'text/plain': '/your'})
     const item = await waitFor(function () {
       const menu = container.querySelector('.milkdown-slash-menu')
-      const items = [...(menu?.querySelectorAll('li') || [])].filter(
-        function (d) {
-          return d.textContent.includes('Your age')
-        }
-      )
+      assert.ok(menu)
+      const items = [...menu.querySelectorAll('li')].filter(function (d) {
+        return d.textContent.includes('Your age')
+      })
       assert.ok(items.length > 0)
       return items.at(-1)
     })
@@ -623,11 +622,10 @@ test('react-markdown-jsonform/editor (dialog)', async function (t) {
     paste(container, {'text/plain': '/new'})
     const item = await waitFor(function () {
       const menu = container.querySelector('.milkdown-slash-menu')
-      const items = [...(menu?.querySelectorAll('li') || [])].filter(
-        function (d) {
-          return d.textContent.includes('New field…')
-        }
-      )
+      assert.ok(menu)
+      const items = [...menu.querySelectorAll('li')].filter(function (d) {
+        return d.textContent.includes('New field…')
+      })
       assert.ok(items.length > 0)
       return items.at(-1)
     })
