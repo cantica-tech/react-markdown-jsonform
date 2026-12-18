@@ -442,7 +442,7 @@ Configuration (TypeScript type).
   form fields are still rendered
 * `uischema` (`UISchemaElement`, optional)
   — JSON Forms UI schema,
-  whose controls configure the fields with the same `scope`
+  whose controls configure the fields at the same place
 * `unwrapDisallowed` (`boolean`, default: `false`)
   — extract (unwrap) what’s in disallowed elements;
   normally when say `strong` is not allowed, it and it’s children are dropped,
@@ -683,10 +683,11 @@ createRoot(document.body).render(
 
 ## Forms
 
-Pass `schema` (or `data`) to render comments that contain a `scope` as form
+Pass `schema` (or `data`) to render comments that contain a `path` as form
 fields.
-The scope is a JSON pointer into the schema, as in the
-[UI schema of JSON Forms][jsonforms-uischema].
+The path is the place of the property in the data: `#`, then the name of each
+property, each after a `/`, such as `#/personalData/age`.
+Names with `/` or `~` in them are escaped as in a JSON pointer: `~1` and `~0`.
 For an example that you can run, see [`example/`][file-example].
 
 ```js
@@ -699,11 +700,11 @@ const markdown = `# Registration
 
 Tell us *who* you are:
 
-<!-- {"scope": "#/properties/name"} -->
+<!-- {"path": "#/name"} -->
 
 | Question | Answer |
 | - | - |
-| Your age | <!-- {"scope": "#/properties/personalData/properties/age"} --> |
+| Your age | <!-- {"path": "#/personalData/age"} --> |
 `
 
 const schema = {
@@ -740,14 +741,21 @@ function App() {
 ```
 
 * all fields in a document share their data and validation
-* if `uischema` has a control with the same `scope`, its `label`, `options`, and
+* instead of a `path`, a comment can have a `scope` as in the
+  [UI schema of JSON Forms][jsonforms-uischema]:
+  `{"scope": "#/properties/personalData/properties/age"}` is the same field as
+  `{"path": "#/personalData/age"}`;
+  the editor writes a `path`
+* if `uischema` has a control for the same field, its `label`, `options`, and
   `rule` are used;
-  otherwise you get a default control
+  otherwise you get a default control;
+  controls in `uischema` always use a `scope`
 * layouts, labels, and groups in `uischema` are ignored, including rules on
   them, because the markdown is the layout
 * paragraphs that contain fields are rendered as `<div>` instead of `<p>`,
   because HTML does not allow the fields in paragraphs
-* comments without a `scope` that starts with `#/` are handled like other HTML
+* comments without a `path` or `scope` that starts with `#/` are handled like
+  other HTML
 * if a line *starts* with a comment, CommonMark treats that whole line as HTML,
   so markdown after the comment on that line does not work
 * define `schema`, `uischema`, and `data` outside your component or keep them in
@@ -834,7 +842,7 @@ createRoot(document.body).render(<App />)
 
 function App() {
   const [markdown, setMarkdown] = useState(
-    'Who are you? <!-- {"scope": "#/properties/name"} -->'
+    'Who are you? <!-- {"path": "#/name"} -->'
   )
 
   return (

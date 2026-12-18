@@ -1319,16 +1319,17 @@ test('forms', async function (t) {
       age: {type: 'integer'},
       name: {type: 'string', minLength: 3},
       personal: {type: 'object', properties: {height: {type: 'number'}}},
-      nationality: {type: 'string', enum: ['DE', 'IT']}
+      nationality: {type: 'string', enum: ['DE', 'IT']},
+      properties: {type: 'object', properties: {x: {type: 'string'}}}
     }
   }
-  const age = '<!-- {"scope": "#/properties/age"} -->'
-  const name = '<!-- {"scope": "#/properties/name"} -->'
+  const age = '<!-- {"path": "#/age"} -->'
+  const name = '<!-- {"path": "#/name"} -->'
 
   await t.test('should leave markers alone w/o `schema`, `data`', function () {
     assert.equal(
       renderToStaticMarkup(<Markdown children={'a ' + name} />),
-      '<p>a &lt;!-- {&quot;scope&quot;: &quot;#/properties/name&quot;} --&gt;</p>'
+      '<p>a &lt;!-- {&quot;path&quot;: &quot;#/name&quot;} --&gt;</p>'
     )
   })
 
@@ -1346,7 +1347,22 @@ test('forms', async function (t) {
     assert.equal(container.querySelector('em')?.textContent, 'b')
   })
 
-  await t.test('should support nested scopes and enums', function () {
+  await t.test('should support nested paths and enums', function () {
+    const {container} = render(
+      <Markdown
+        children={
+          '<!-- {"path": "#/personal/height"} -->\n' +
+          '<!-- {"path": "#/nationality"} -->'
+        }
+        data={{nationality: 'IT', personal: {height: 1.8}}}
+        schema={schema}
+      />
+    )
+    assert.equal(container.querySelector('input')?.value, '1.8')
+    assert.equal(container.querySelector('select')?.value, 'IT')
+  })
+
+  await t.test('should support scopes of JSON Forms', function () {
     const {container} = render(
       <Markdown
         children={
@@ -1359,6 +1375,29 @@ test('forms', async function (t) {
     )
     assert.equal(container.querySelector('input')?.value, '1.8')
     assert.equal(container.querySelector('select')?.value, 'IT')
+  })
+
+  await t.test('should prefer `path` over `scope`', function () {
+    const {container} = render(
+      <Markdown
+        children={'<!-- {"path": "#/age", "scope": "#/properties/name"} -->'}
+        data={{age: 3, name: 'Alice'}}
+        schema={schema}
+      />
+    )
+    assert.equal(container.querySelector('label')?.textContent, 'Age')
+    assert.equal(container.querySelector('input')?.value, '3')
+  })
+
+  await t.test('should support a property named `properties`', function () {
+    const {container} = render(
+      <Markdown
+        children={'<!-- {"path": "#/properties/x"} -->'}
+        data={{properties: {x: 'y'}}}
+        schema={schema}
+      />
+    )
+    assert.equal(container.querySelector('input')?.value, 'y')
   })
 
   await t.test('should use a `div` for paragraphs with fields', function () {
@@ -1426,7 +1465,9 @@ test('forms', async function (t) {
       '<!-- 1 -->',
       '<!-- {} -->',
       '<!-- {"scope": 1} -->',
-      '<!-- {"scope": "a"} -->'
+      '<!-- {"scope": "a"} -->',
+      '<!-- {"path": 1} -->',
+      '<!-- {"path": "a"} -->'
     ].join('\n')
     const {container} = render(<Markdown children={comments} schema={schema} />)
     assert.equal(container.textContent, comments)

@@ -14,6 +14,7 @@ For every option, see the [readme][].
 * [Let people write documents](#let-people-write-documents)
 * [Common problems](#common-problems)
 * [Release a version](#release-a-version)
+  * [Publishing to npm](#publishing-to-npm)
 
 ## Install
 
@@ -51,14 +52,15 @@ export function Page({markdown}) {
 ## Add form fields
 
 A field is an HTML comment in the markdown.
-It holds a `scope`: the place of a property in your JSON schema.
+It holds a `path`: `#`, then the name of each property on the way to the
+field, each after a `/`.
 
 ```markdown
 # Registration
 
-Your name: <!-- {"scope": "#/properties/name"} -->
+Your name: <!-- {"path": "#/name"} -->
 
-Your age: <!-- {"scope": "#/properties/age"} -->
+Your age: <!-- {"path": "#/age"} -->
 ```
 
 Describe the properties in a schema and pass it as `schema`:
@@ -94,7 +96,9 @@ The type of a property decides the kind of field: text for a string, a number
 field for an integer, a checkbox for a boolean, a dropdown for an `enum`.
 
 To give a field another label or other [JSON Forms][jsonforms-uischema]
-options, pass a `uischema` with a control that has the same `scope`:
+options, pass a `uischema` with a control for the same field.
+Controls use a `scope` instead of a `path`, with `properties` before each name:
+the path `#/name` is the scope `#/properties/name`.
 
 ```js
 const uischema = {
@@ -204,7 +208,7 @@ Save the markdown you get from `onMarkdownChange`, and show it later with
   component, so they are new objects on every render.
   Define them outside the component or keep them in state.
 * **A comment shows no field.**
-  Its `scope` must start with `#/` and you must pass `schema` or `data`.
+  Its `path` must start with `#/` and you must pass `schema` or `data`.
 * **Markdown after a field is shown as plain text.**
   When a line starts with a comment, markdown treats the whole line as HTML.
   Put some text before the comment, or put it on a line of its own.
