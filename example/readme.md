@@ -13,6 +13,18 @@ Then open <http://localhost:8000> for the form, or
 <http://localhost:8000/editor.html> to edit its markdown.
 Reload the page after you change a file.
 
+To check answers as a server would, run:
+
+```sh
+node example/check.js
+```
+
+It checks `answers.json`, which has two mistakes, against the
+schema of the form: `schema.json` plus the fields that
+`form.md` defines itself.
+Pass another file to check other answers:
+`node example/check.js my-answers.json`.
+
 ## Files
 
 * [`form.md`](form.md)
@@ -29,3 +41,7 @@ Reload the page after you change a file.
   — React code for the form
 * [`editor.jsx`](editor.jsx)
   — React code for the editor
+* [`check.js`](check.js)
+  — Node code that checks answers, as a server would
+* [`answers.json`](answers.json)
+  — answers to check, with two mistakes

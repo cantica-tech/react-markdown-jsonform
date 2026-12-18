@@ -877,7 +877,8 @@ Again, for the record: <!-- {"path": "#/age"} -->
   true}}` for a text area;
   values of options can be booleans, numbers, strings, or lists of those
 * to check answers on a server, get the same schema with
-  [`getSchema`][api-get-schema]:
+  [`getSchema`][api-get-schema]
+  (see [`example/check.js`][file-example-check] for a full example):
 
 ```js
 import Ajv from 'ajv'
@@ -1250,6 +1251,8 @@ npm test # Build, format, lint, and test.
 [esmsh]: https://esm.sh
 
 [file-example]: example/
+
+[file-example-check]: example/check.js
 
 [file-license]: license
 
