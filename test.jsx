@@ -1613,6 +1613,29 @@ test('forms', async function (t) {
     assert.equal(container.querySelector('output')?.textContent, 'name')
   })
 
+  await t.test('should always show descriptions', function () {
+    const {container} = render(
+      <Markdown
+        children={'<!-- {"path": "#/a"} -->\n<!-- {"path": "#/b"} -->'}
+        schema={{
+          type: 'object',
+          properties: {
+            a: {type: 'string', description: 'Hint a'},
+            b: {type: 'string', description: 'Hint b'}
+          }
+        }}
+        uischema={{
+          type: 'Control',
+          options: {showUnfocusedDescription: false},
+          scope: '#/properties/b'
+        }}
+      />
+    )
+    assert.match(container.textContent, /Hint a/)
+    // A control can still hide it.
+    assert.doesNotMatch(container.textContent, /Hint b/)
+  })
+
   await t.test('should generate a schema from `data`', function () {
     const {container} = render(<Markdown children={name} data={{name: 'a'}} />)
     assert.equal(container.querySelector('input')?.value, 'a')
