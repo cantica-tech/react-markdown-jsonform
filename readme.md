@@ -931,6 +931,18 @@ function App() {
 * definitions in the document are kept, and offered in the menus;
   when a field with a definition is removed or changed to another property,
   the definition moves to another field for the same property, if there is one
+* “New field…”, in the menu above the document and in the `/` menu, opens a
+  dialog to [define a field][section-define-fields] in the document:
+  label, name, type (text, long text, number, whole number, yes / no, date,
+  email, or choice), choices, whether it is required, help text, and limits;
+  the name is made from the label if you leave it empty
+* fields that the document defines have a ✎ button to edit them with the same
+  dialog;
+  a new name is used by all fields for the property, in one step that you can
+  undo;
+  answers saved under the old name are not moved
+* the dialog uses `renderers` and `cells`, so it looks like the fields;
+  fields that `schema` defines cannot be edited in the editor
 
 ## Plugins
 

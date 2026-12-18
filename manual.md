@@ -238,6 +238,14 @@ In the editor:
   remove it
 * try the fields: what you fill in goes to `onChange`, never into the markdown
 * fields that the document defines are kept, and you can insert them too
+* choose “New field…” in either menu to create a field without a schema:
+  give it a label, a type (text, long text, number, whole number, yes / no,
+  date, email, or choice), and whether it is required;
+  the name in the data is made from the label unless you type one
+* use the ✎ button on a field that the document defines to change it;
+  renaming changes every place it is used, and one undo reverts it
+* renaming a field does not move answers that were already saved under the
+  old name
 
 Save the markdown you get from `onMarkdownChange`, and show it later with
 `Markdown` and the same schema.

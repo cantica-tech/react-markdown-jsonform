@@ -9,7 +9,16 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import 'global-jsdom/register'
-import {cleanup, fireEvent, render, waitFor} from '@testing-library/react'
+import {isStringControl, rankWith} from '@jsonforms/core'
+import {withJsonFormsControlProps} from '@jsonforms/react'
+import {vanillaRenderers} from '@jsonforms/vanilla-renderers'
+import {
+  cleanup,
+  createEvent,
+  fireEvent,
+  render,
+  waitFor
+} from '@testing-library/react'
 import {renderToStaticMarkup} from 'react-dom/server'
 import {MarkdownEditor} from 'react-markdown-jsonform/editor'
 
@@ -19,6 +28,16 @@ Object.assign(globalThis, {
     disconnect() {}
 
     observe() {}
+  }
+})
+Object.assign(HTMLDialogElement.prototype, {
+  /**
+   * Open the dialog; modal dialogs are not in \`jsdom\`.
+   *
+   * @this {HTMLDialogElement}
+   */
+  showModal() {
+    this.setAttribute('open', '')
   }
 })
 Object.assign(Range.prototype, {
@@ -89,6 +108,7 @@ test('react-markdown-jsonform/editor', async function (t) {
       }),
       [
         ['', 'Insert field…'],
+        ['new', 'New field…'],
         ['#/properties/age', 'Your age'],
         ['#/properties/name', 'name'],
         ['#/properties/person/properties/a~1b', 'person › a/b']
@@ -116,7 +136,7 @@ test('react-markdown-jsonform/editor', async function (t) {
       // What is not edited is not reformatted.
       assert.equal(changes.at(-1)?.trim(), 'a ' + age + ' b\n\n- c\n- _d_')
     })
-    const remove = findField(container, 'button')
+    const remove = findRemove(container)
     assert.ok(remove)
     fireEvent.click(remove)
     await waitFor(function () {
@@ -210,16 +230,20 @@ test('react-markdown-jsonform/editor', async function (t) {
     })
   })
 
-  await t.test('should not add an empty `/` menu group', async function () {
-    const {container} = await setup({schema: {type: 'object'}})
-    paste(container, {'text/plain': '/'})
-    await waitFor(function () {
-      const menu = container.querySelector('.milkdown-slash-menu')
-      assert.ok(menu)
-      assert.match(menu.textContent, /Heading 1/)
-      assert.doesNotMatch(menu.textContent, /Form fields/)
-    })
-  })
+  await t.test(
+    'should offer a new field without properties',
+    async function () {
+      const {container} = await setup({schema: {type: 'object'}})
+      paste(container, {'text/plain': '/'})
+      await waitFor(function () {
+        const menu = container.querySelector('.milkdown-slash-menu')
+        assert.ok(menu)
+        assert.match(menu.textContent, /Heading 1/)
+        assert.match(menu.textContent, /Form fields/)
+        assert.match(menu.textContent, /New field…/)
+      })
+    }
+  )
 
   await t.test('should copy and paste fields', async function () {
     const {changes, container, editor} = await setup({
@@ -327,7 +351,7 @@ test('react-markdown-jsonform/editor', async function (t) {
     const {changes, container} = await setup({
       defaultMarkdown: 'a ' + emailDefinition + '\n\nb ' + email
     })
-    const remove = findField(container, 'button')
+    const remove = findRemove(container)
     assert.ok(remove)
     fireEvent.click(remove)
     await waitFor(function () {
@@ -440,6 +464,419 @@ test('react-markdown-jsonform/editor', async function (t) {
   })
 })
 
+test('react-markdown-jsonform/editor (dialog)', async function (t) {
+  t.afterEach(cleanup)
+
+  await t.test('should create a field', async function () {
+    const {changes, container, insert} = await setup({defaultMarkdown: 'a'})
+    fireEvent.change(insert, {target: {value: 'new'}})
+    const dialog = await findDialog(container)
+    assert.equal(dialog.querySelector('h2')?.textContent, 'New field')
+    // The name is made from the label.
+    setValue(dialog, 'Label', 'Date of bïrth!')
+    setValue(dialog, 'Type', 'date')
+    fireEvent.click(getControl(dialog, 'Required'))
+    setValue(dialog, 'Help text', ' As on your passport ')
+    submit(dialog)
+    await waitFor(function () {
+      assert.equal(container.querySelector('dialog'), null)
+      assert.equal(
+        changes.at(-1)?.trim(),
+        '<!-- {"path": "#/dateOfBirth", "schema": {"type": "string", "title": "Date of bïrth!", "description": "As on your passport", "format": "date"}, "required": true} -->a'
+      )
+    })
+    // Now offered too.
+    await waitFor(function () {
+      assert.ok(
+        [...insert.options].some(function (d) {
+          return d.value === '#/properties/dateOfBirth'
+        })
+      )
+    })
+  })
+
+  await t.test('should create all kinds of fields', async function () {
+    const {changes, container, insert} = await setup({})
+
+    await create('Notes', 'longText', {'Most characters': '9'})
+    await create('Size', 'number', {'Highest value': '3', 'Lowest value': '1'})
+    await create('Count', 'wholeNumber', {})
+    await create('Agree', 'yesNo', {})
+    await create('Mail', 'email', {})
+    await create('Color', 'choice', {Choices: ' red\n\nblue\nred '})
+    await create('Plain', 'text', {})
+
+    await waitFor(function () {
+      assert.equal(
+        changes.at(-1)?.trim(),
+        [
+          '<!-- {"path": "#/notes", "schema": {"type": "string", "title": "Notes", "maxLength": 9}, "options": {"multi": true}} -->',
+          '<!-- {"path": "#/size", "schema": {"type": "number", "title": "Size", "minimum": 1, "maximum": 3}} -->',
+          '<!-- {"path": "#/count", "schema": {"type": "integer", "title": "Count"}} -->',
+          '<!-- {"path": "#/agree", "schema": {"type": "boolean", "title": "Agree"}} -->',
+          '<!-- {"path": "#/mail", "schema": {"type": "string", "title": "Mail", "format": "email"}} -->',
+          '<!-- {"path": "#/color", "schema": {"type": "string", "title": "Color", "enum": ["red", "blue"]}} -->',
+          '<!-- {"path": "#/plain", "schema": {"type": "string", "title": "Plain"}} -->'
+        ].join('')
+      )
+    })
+
+    /**
+     * Create a field with the dialog.
+     *
+     * @param {string} label
+     *   Label for people.
+     * @param {string} kind
+     *   Kind of field.
+     * @param {Record<string, string>} values
+     *   Other values, by label.
+     */
+    async function create(label, kind, values) {
+      fireEvent.change(insert, {target: {value: 'new'}})
+      const dialog = await findDialog(container)
+      setValue(dialog, 'Label', label)
+      setValue(dialog, 'Type', kind)
+
+      for (const [key, value] of Object.entries(values)) {
+        setValue(dialog, key, value)
+      }
+
+      submit(dialog)
+      await waitFor(function () {
+        assert.equal(container.querySelector('dialog'), null)
+      })
+    }
+  })
+
+  await t.test('should check what is filled in', async function () {
+    const {changes, container, insert} = await setup({})
+    fireEvent.change(insert, {target: {value: 'new'}})
+    const dialog = await findDialog(container)
+    setValue(dialog, 'Type', '')
+    submit(dialog)
+    assert.deepEqual(getProblems(dialog), [
+      'Add a label.',
+      'Add a name with letters or digits.',
+      'Choose a type.'
+    ])
+    setValue(dialog, 'Label', 'Name')
+    setValue(dialog, 'Type', 'choice')
+    await waitFor(function () {
+      assert.deepEqual(getProblems(dialog), [
+        'Another field already uses the name “name”.',
+        'Add at least one choice.'
+      ])
+    })
+    setValue(dialog, 'Name', 'a/b')
+    setValue(dialog, 'Choices', 'x')
+    setValue(dialog, 'Type', 'text')
+    setValue(dialog, 'Most characters', '0')
+    await waitFor(function () {
+      assert.deepEqual(getProblems(dialog), [
+        'A name cannot contain “/”.',
+        'Allow at least 1 character.'
+      ])
+    })
+    setValue(dialog, 'Name', ' b ')
+    setValue(dialog, 'Most characters', '2')
+    setValue(dialog, 'Type', 'choice')
+    submit(dialog)
+    await waitFor(function () {
+      assert.equal(container.querySelector('dialog'), null)
+      assert.equal(
+        changes.at(-1)?.trim(),
+        '<!-- {"path": "#/b", "schema": {"type": "string", "title": "Name", "enum": ["x"]}} -->'
+      )
+    })
+  })
+
+  await t.test('should cancel', async function () {
+    const {changes, container, insert} = await setup({defaultMarkdown: 'a'})
+    fireEvent.change(insert, {target: {value: 'new'}})
+    const firstDialog = await findDialog(container)
+    const cancelButton = [...firstDialog.querySelectorAll('button')].find(
+      function (d) {
+        return d.textContent === 'Cancel'
+      }
+    )
+    assert.ok(cancelButton)
+    fireEvent.click(cancelButton)
+    await waitFor(function () {
+      assert.equal(container.querySelector('dialog'), null)
+    })
+    fireEvent.change(insert, {target: {value: 'new'}})
+    // Like pressing `Escape`.
+    const secondDialog = await findDialog(container)
+    fireEvent(
+      secondDialog,
+      createEvent('cancel', secondDialog, {cancelable: true})
+    )
+    await waitFor(function () {
+      assert.equal(container.querySelector('dialog'), null)
+    })
+    assert.deepEqual(changes, [])
+  })
+
+  await t.test('should create a field from the `/` menu', async function () {
+    // A schema without properties.
+    const {changes, container} = await setup({schema: {type: 'object'}})
+    paste(container, {'text/plain': '/new'})
+    const item = await waitFor(function () {
+      const menu = container.querySelector('.milkdown-slash-menu')
+      const items = [...(menu?.querySelectorAll('li') || [])].filter(
+        function (d) {
+          return d.textContent.includes('New field…')
+        }
+      )
+      assert.ok(items.length > 0)
+      return items.at(-1)
+    })
+    assert.ok(item)
+    fireEvent.pointerDown(item)
+    fireEvent.pointerUp(item)
+    const dialog = await findDialog(container)
+    setValue(dialog, 'Label', 'X')
+    submit(dialog)
+    await waitFor(function () {
+      assert.equal(
+        changes.at(-1)?.trim(),
+        '<!-- {"path": "#/x", "schema": {"type": "string", "title": "X"}} -->'
+      )
+    })
+  })
+
+  await t.test('should save unchanged fields unchanged', async function () {
+    const markdown = [
+      '<!-- {"path": "#/agree", "schema": {"type": "boolean", "title": "Agree"}} -->',
+      '<!-- {"path": "#/age", "schema": {"type": "integer", "title": "Age", "minimum": 0, "maximum": 130}, "required": true} -->',
+      '<!-- {"path": "#/height", "schema": {"type": "number", "title": "Height", "description": "In meters"}} -->',
+      '<!-- {"path": "#/color", "schema": {"type": "string", "title": "Color", "enum": ["red", "blue"]}} -->',
+      '<!-- {"path": "#/day", "schema": {"type": "string", "title": "Day", "format": "date"}} -->',
+      '<!-- {"path": "#/mail", "schema": {"type": "string", "title": "Mail", "format": "email", "maxLength": 50}} -->',
+      '<!-- {"path": "#/bio", "schema": {"type": "string", "title": "Bio"}, "options": {"multi": true}} -->',
+      '<!-- {"path": "#/site", "schema": {"type": "string", "title": "Site", "format": "uri", "default": "x", "minLength": 1}} -->'
+    ].join('\n\n')
+    const {changes, container, insert} = await setup({
+      defaultMarkdown: markdown
+    })
+
+    await save(0)
+    await save(1)
+    await save(2)
+    await save(3)
+    await save(4)
+    await save(5)
+    await save(6)
+    await save(7)
+
+    // Something else, so that there is a change to see.
+    fireEvent.change(insert, {target: {value: '#/properties/name'}})
+    await waitFor(function () {
+      assert.equal(changes.at(-1)?.trim(), name + markdown)
+    })
+
+    /**
+     * Open the dialog for a field and save it.
+     *
+     * @param {number} index
+     *   Index of the field.
+     */
+    async function save(index) {
+      const dialog = await openEdit(container, index)
+      assert.equal(dialog.querySelector('h2')?.textContent, 'Edit field')
+      submit(dialog)
+      await waitFor(function () {
+        assert.equal(container.querySelector('dialog'), null)
+      })
+    }
+  })
+
+  await t.test('should edit and rename a field', async function () {
+    const {changes, container, editor} = await setup({
+      defaultMarkdown: 'a ' + emailDefinition + ' b ' + email + ' c ' + name
+    })
+    // Fields from `schema` cannot be edited.
+    assert.equal(
+      container.querySelectorAll('[aria-label="Edit field"]').length,
+      2
+    )
+    const dialog = await openEdit(container, 1)
+    assert.equal(getControl(dialog, 'Label').value, 'Email')
+    assert.equal(getControl(dialog, 'Name').value, 'email')
+    assert.equal(getControl(dialog, 'Type').value, 'email')
+    setValue(dialog, 'Label', 'Work email')
+    // Editing keeps the name.
+    await waitFor(function () {
+      assert.equal(getControl(dialog, 'Label').value, 'Work email')
+    })
+    assert.equal(getControl(dialog, 'Name').value, 'email')
+    setValue(dialog, 'Name', 'work~mail')
+    setValue(dialog, 'Type', 'longText')
+    submit(dialog)
+    await waitFor(function () {
+      assert.equal(
+        changes.at(-1)?.trim(),
+        'a <!-- {"path": "#/work~0mail", "schema": {"type": "string", "title": "Work email"}, "required": true, "options": {"multi": true, "tags": ["a", 1]}} --> b <!-- {"path": "#/work~0mail", "options": {"multi": true}} --> c ' +
+          name
+      )
+    })
+
+    // One step to undo.
+    const mac = navigator.platform.startsWith('Mac')
+    fireEvent.keyDown(editor, {ctrlKey: !mac, key: 'z', metaKey: mac})
+    await waitFor(function () {
+      assert.equal(
+        changes.at(-1)?.trim(),
+        'a ' + emailDefinition + ' b ' + email + ' c ' + name
+      )
+    })
+  })
+
+  await t.test('should edit the options of one field', async function () {
+    const {changes, container} = await setup({
+      defaultMarkdown: 'a ' + emailDefinition
+    })
+    const dialog = await openEdit(container, 0)
+    setValue(dialog, 'Type', 'text')
+    submit(dialog)
+    await waitFor(function () {
+      assert.equal(
+        changes.at(-1)?.trim(),
+        'a <!-- {"path": "#/email", "schema": {"type": "string", "title": "Email"}, "required": true, "options": {"tags": ["a", 1]}} -->'
+      )
+    })
+  })
+
+  await t.test('should use a name for a missing label', async function () {
+    const {container} = await setup({
+      defaultMarkdown:
+        'a <!-- {"path": "#/x", "schema": {"type": "string"}} -->'
+    })
+    const dialog = await openEdit(container, 0)
+    assert.equal(getControl(dialog, 'Label').value, 'x')
+    assert.equal(getControl(dialog, 'Type').value, 'text')
+  })
+
+  await t.test('should use the renderers of the editor', async function () {
+    const renderers = [
+      ...vanillaRenderers,
+      {
+        renderer: withJsonFormsControlProps(function (props) {
+          return <output>{props.label}</output>
+        }),
+        tester: rankWith(10, isStringControl)
+      }
+    ]
+    const {container, insert} = await setup({renderers})
+    fireEvent.change(insert, {target: {value: 'new'}})
+    const dialog = await findDialog(container)
+    assert.ok(
+      [...dialog.querySelectorAll('output')].some(function (d) {
+        return d.textContent === 'Label'
+      })
+    )
+  })
+})
+
+/**
+ * Wait for the field dialog.
+ *
+ * @param {Element} container
+ *   Where the editor is.
+ * @returns {Promise<HTMLDialogElement>}
+ *   Open dialog.
+ */
+async function findDialog(container) {
+  return waitFor(function () {
+    const dialog = container.querySelector('dialog')
+    assert.ok(dialog)
+    assert.ok(dialog.open)
+    return dialog
+  })
+}
+
+/**
+ * Open the dialog to edit a field.
+ *
+ * @param {Element} container
+ *   Where the editor is.
+ * @param {number} index
+ *   Index of the field, among those that can be edited.
+ * @returns {Promise<HTMLDialogElement>}
+ *   Dialog.
+ */
+async function openEdit(container, index) {
+  const button = container.querySelectorAll('[aria-label="Edit field"]')[index]
+  assert.ok(button)
+  fireEvent.click(button)
+  return findDialog(container)
+}
+
+/**
+ * Get a control in the dialog by its label.
+ *
+ * @param {Element} dialog
+ *   Field dialog.
+ * @param {string} label
+ *   Label, without the asterisk for required fields.
+ * @returns {HTMLInputElement}
+ *   Control (could also be a `select` or `textarea`).
+ */
+function getControl(dialog, label) {
+  const element = [...dialog.querySelectorAll('label')].find(function (d) {
+    return d.textContent.replace(/\*$/, '') === label
+  })
+  assert.ok(element, label)
+  // IDs of JSON Forms contain `#` and `/`.
+  const control = document.querySelector(
+    '[id="' + element.htmlFor.replaceAll('"', String.raw`\"`) + '"]'
+  )
+  assert.ok(control, label)
+  return /** @type {HTMLInputElement} */ (control)
+}
+
+/**
+ * Change a control in the dialog.
+ *
+ * @param {Element} dialog
+ *   Field dialog.
+ * @param {string} label
+ *   Label of the control.
+ * @param {string} value
+ *   New value.
+ */
+function setValue(dialog, label, value) {
+  fireEvent.change(getControl(dialog, label), {target: {value}})
+}
+
+/**
+ * Get the problems shown in the dialog.
+ *
+ * @param {Element} dialog
+ *   Field dialog.
+ * @returns {Array<string>}
+ *   Text of each problem.
+ */
+function getProblems(dialog) {
+  return [...dialog.querySelectorAll(':scope [role="alert"] li')].map(
+    function (d) {
+      return d.textContent
+    }
+  )
+}
+
+/**
+ * Submit the dialog.
+ *
+ * @param {Element} dialog
+ *   Field dialog.
+ */
+function submit(dialog) {
+  const form = dialog.querySelector('form')
+  assert.ok(form)
+  fireEvent.submit(form)
+}
+
 /**
  * Render an editor and wait until it is ready.
  *
@@ -495,6 +932,17 @@ function findFields(container) {
 function findField(container, tagName) {
   const field = container.querySelector('.markdown-editor-field')
   return field?.querySelector(tagName)
+}
+
+/**
+ * Find the remove button of the first field in the editor.
+ *
+ * @param {Element} container
+ *   Where to search.
+ */
+function findRemove(container) {
+  const field = container.querySelector('.markdown-editor-field')
+  return field?.querySelector('[aria-label="Remove field"]')
 }
 
 /**
