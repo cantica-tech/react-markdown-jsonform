@@ -38,7 +38,6 @@
 .markdown-editor-field-bar {
   display: flex;
   gap: 0.5rem;
-  justify-content: space-between;
   /* Room for labels on the border of an input, such as in Material UI. */
   margin-bottom: 0.375rem;
 }
@@ -51,6 +50,11 @@
   cursor: pointer;
   font-size: 0.75rem;
   padding: 0;
+}
+
+/* The menu to change the field; the buttons go to the end. */
+.markdown-editor-field-bar select {
+  margin-right: auto;
 }
 
 /* The editor styles paragraphs as text, but renderers use them for messages. */
@@ -73,4 +77,51 @@
 
 .markdown-editor-field .control label {
   margin-right: 0.5rem;
+}
+
+/* Dialog to create or edit a field that the document defines. */
+.markdown-editor-dialog {
+  border: 1px solid rgb(0 0 0 / 20%);
+  border-radius: 0.5rem;
+  box-sizing: border-box;
+  max-width: min(32rem, calc(100vw - 2rem));
+  padding: 1rem 1.25rem;
+  width: 100%;
+}
+
+.markdown-editor-dialog::backdrop {
+  background: rgb(0 0 0 / 30%);
+}
+
+.markdown-editor-dialog h2 {
+  font-size: 1.125rem;
+  margin: 0 0 0.75rem;
+}
+
+.markdown-editor-dialog .control {
+  margin-bottom: 0.5rem;
+}
+
+.markdown-editor-dialog .control label {
+  display: block;
+}
+
+.markdown-editor-dialog .control input:not([type='checkbox']),
+.markdown-editor-dialog .control select,
+.markdown-editor-dialog .control textarea {
+  box-sizing: border-box;
+  width: 100%;
+}
+
+.markdown-editor-dialog-problems {
+  color: rgb(185 28 28);
+  margin: 0.5rem 0;
+  padding-left: 1.25rem;
+}
+
+.markdown-editor-dialog-buttons {
+  display: flex;
+  gap: 0.5rem;
+  justify-content: flex-end;
+  margin-top: 1rem;
 }
