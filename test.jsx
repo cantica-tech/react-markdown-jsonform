@@ -33,7 +33,11 @@ import {vanillaRenderers} from '@jsonforms/vanilla-renderers'
 import {fireEvent, render, waitFor} from '@testing-library/react'
 import {Component} from 'react'
 import {renderToPipeableStream, renderToStaticMarkup} from 'react-dom/server'
-import Markdown, {MarkdownAsync, MarkdownHooks} from 'react-markdown-jsonform'
+import Markdown, {
+  MarkdownAsync,
+  MarkdownHooks,
+  getSchema
+} from 'react-markdown-jsonform'
 import rehypeRaw from 'rehype-raw'
 import rehypeStarryNight from 'rehype-starry-night'
 import remarkGfm from 'remark-gfm'
@@ -44,7 +48,13 @@ test('react-markdown (core)', async function (t) {
   await t.test('should expose the public api', async function () {
     assert.deepEqual(
       Object.keys(await import('react-markdown-jsonform')).sort(),
-      ['MarkdownAsync', 'MarkdownHooks', 'default', 'defaultUrlTransform']
+      [
+        'MarkdownAsync',
+        'MarkdownHooks',
+        'default',
+        'defaultUrlTransform',
+        'getSchema'
+      ]
     )
   })
 })
@@ -1665,5 +1675,253 @@ test('forms', async function (t) {
     await waitFor(function () {
       assert.equal(container.querySelectorAll('input').length, 1)
     })
+  })
+})
+
+test('definitions', async function (t) {
+  const age =
+    '<!-- {"path": "#/age", "schema": {"type": "integer", "title": "Your age", "minimum": 0}, "required": true} -->'
+
+  await t.test('should collect definitions with `getSchema`', function () {
+    assert.deepEqual(
+      getSchema(
+        [
+          age,
+          '<!-- {"path": "#/age", "schema": {"type": "string"}} -->',
+          '',
+          'a <!-- {"path": "#/person/email", "schema": {"type": "string", "title": "Email", "description": "Work email", "format": "email", "enum": ["a@b.c"], "default": "a@b.c", "minLength": 3, "maxLength": 99}} --> b',
+          '',
+          '<!-- {"scope": "#/properties/person/properties/size", "schema": {"type": "number", "minimum": 0.5, "maximum": 3, "enum": [1, 1.5]}, "required": "yes"} -->'
+        ].join('\n')
+      ),
+      {
+        type: 'object',
+        properties: {
+          age: {type: 'integer', title: 'Your age', minimum: 0},
+          person: {
+            type: 'object',
+            properties: {
+              email: {
+                type: 'string',
+                title: 'Email',
+                description: 'Work email',
+                format: 'email',
+                enum: ['a@b.c'],
+                default: 'a@b.c',
+                minLength: 3,
+                maxLength: 99
+              },
+              size: {type: 'number', enum: [1, 1.5], minimum: 0.5, maximum: 3}
+            }
+          }
+        },
+        required: ['age']
+      }
+    )
+  })
+
+  await t.test('should keep only supported keywords', function () {
+    /** @type {Array<[string, JsonSchema | undefined]>} */
+    const cases = [
+      ['"string"', undefined],
+      ['{}', undefined],
+      ['{"type": 1}', undefined],
+      ['{"type": "object", "properties": {}}', undefined],
+      ['{"type": ["string", "null"]}', undefined],
+      [
+        '{"type": "boolean", "title": 1, "enum": [true], "default": true, "minimum": 1}',
+        {type: 'boolean', default: true}
+      ],
+      [
+        '{"type": "integer", "enum": [1, 1.5], "default": 2, "minimum": 1e400}',
+        {type: 'integer', default: 2}
+      ],
+      [
+        '{"type": "number", "format": "date", "default": "x", "minLength": 1}',
+        {type: 'number'}
+      ],
+      [
+        '{"type": "string", "$ref": "#", "enum": [], "format": "regex", "maximum": 1, "maxLength": 1.5, "minLength": -1, "pattern": "(a+)+$"}',
+        {type: 'string'}
+      ],
+      ['{"type": "string", "enum": "a", "format": 1}', {type: 'string'}]
+    ]
+
+    assert.deepEqual(
+      cases.map(function ([input]) {
+        return getSchema('<!-- {"path": "#/x", "schema": ' + input + '} -->')
+          .properties?.x
+      }),
+      cases.map(function ([, expected]) {
+        return expected
+      })
+    )
+  })
+
+  await t.test('should not define properties of other things', function () {
+    assert.deepEqual(
+      getSchema(
+        [
+          '<!-- {"scope": "#/properties/a/items", "schema": {"type": "string"}} -->',
+          '<!-- {"scope": "#/properties", "schema": {"type": "string"}} -->',
+          '<!-- {"path": "#/b", "required": true} -->'
+        ].join('\n')
+      ),
+      {type: 'object', properties: {}}
+    )
+  })
+
+  await t.test('should let the given schema win', function () {
+    /** @type {JsonSchema} */
+    const schema = {
+      type: 'object',
+      properties: {
+        age: {type: 'string'},
+        list: {type: 'array'},
+        other: {$ref: '#/definitions/other'},
+        person: {type: 'object'}
+      },
+      required: ['name']
+    }
+    const copy = structuredClone(schema)
+    const result = getSchema(
+      [
+        age,
+        '<!-- {"path": "#/list/x", "schema": {"type": "string"}} -->',
+        '<!-- {"path": "#/other/x", "schema": {"type": "string"}} -->',
+        '<!-- {"path": "#/person/x", "schema": {"type": "string"}} -->',
+        '<!-- {"path": "#/name", "schema": {"type": "string"}, "required": true} -->'
+      ].join('\n'),
+      schema
+    )
+
+    assert.deepEqual(schema, copy)
+    assert.deepEqual(result, {
+      type: 'object',
+      properties: {
+        ...copy.properties,
+        name: {type: 'string'},
+        person: {type: 'object', properties: {x: {type: 'string'}}}
+      },
+      required: ['name']
+    })
+    assert.equal(getSchema('a', schema), schema)
+    assert.deepEqual(getSchema(age, {}), {
+      properties: {age: {type: 'integer', title: 'Your age', minimum: 0}},
+      required: ['age']
+    })
+  })
+
+  await t.test('should support escaped and odd names', function () {
+    const result = getSchema(
+      [
+        '<!-- {"path": "#/a~1b", "schema": {"type": "string"}} -->',
+        '<!-- {"path": "#/__proto__/x", "schema": {"type": "string"}} -->'
+      ].join('\n')
+    )
+    assert.deepEqual(result.properties?.['a/b'], {type: 'string'})
+    assert.ok(result.properties)
+    assert.ok(Object.hasOwn(result.properties, '__proto__'))
+    assert.equal(
+      /** @type {unknown} */ (Object.getPrototypeOf(result.properties)),
+      /** @type {unknown} */ (Object.getPrototypeOf({}))
+    )
+  })
+
+  await t.test('should render fields without a schema', async function () {
+    /** @type {FormChange | undefined} */
+    let change
+    const {container} = render(
+      <Markdown
+        children={'a\n\n' + age + '\n\n<!-- {"path": "#/age"} -->'}
+        onChange={function (d) {
+          change = d
+        }}
+      />
+    )
+    const inputs = container.querySelectorAll('input')
+    assert.equal(inputs.length, 2)
+    const label = container.querySelector('label')
+    assert.ok(label)
+    assert.match(label.textContent, /^Your age/)
+    fireEvent.change(inputs[1], {target: {value: '-1'}})
+    await waitFor(function () {
+      assert.deepEqual(change?.data, {age: -1})
+      assert.equal(change?.errors?.[0]?.keyword, 'minimum')
+    })
+    fireEvent.change(inputs[0], {target: {value: ''}})
+    await waitFor(function () {
+      assert.deepEqual(change?.data, {})
+      assert.equal(change?.errors?.[0]?.keyword, 'required')
+    })
+  })
+
+  await t.test('should add definitions to `data`', function () {
+    const {container} = render(
+      <Markdown
+        children={'<!-- {"path": "#/name"} -->\n' + age}
+        data={{name: 'a'}}
+      />
+    )
+    assert.equal(container.querySelectorAll('input').length, 2)
+    assert.equal(container.querySelector('input')?.value, 'a')
+  })
+
+  await t.test('should keep the form when rendering again', function () {
+    const {container, rerender} = render(<Markdown children={age} />)
+    const input = container.querySelector('input')
+    assert.ok(input)
+    fireEvent.change(input, {target: {value: '3'}})
+    rerender(<Markdown children={'# b\n\n' + age} />)
+    assert.equal(container.querySelector('input'), input)
+    assert.equal(input.value, '3')
+  })
+
+  await t.test('should support options per field', function () {
+    const renderers = [
+      ...vanillaRenderers,
+      {
+        renderer: withJsonFormsControlProps(function (props) {
+          return <output>{JSON.stringify(props.uischema.options)}</output>
+        }),
+        tester: rankWith(10, isStringControl)
+      }
+    ]
+    const {container} = render(
+      <Markdown
+        children={[
+          '<!-- {"path": "#/name", "schema": {"type": "string"}, "options": {"multi": true, "__proto__": {"x": 1}, "list": ["a", 1, false], "bad": [{}], "big": 1e400, "nested": {"a": 1}}} -->',
+          '<!-- {"path": "#/name"} -->',
+          '<!-- {"path": "#/name", "options": {"bad": null}} -->',
+          '<!-- {"path": "#/name", "options": ["a"]} -->'
+        ].join('\n')}
+        renderers={renderers}
+        uischema={{
+          type: 'Control',
+          options: {multi: false, trim: true},
+          scope: '#/properties/name'
+        }}
+      />
+    )
+    assert.deepEqual(
+      [...container.querySelectorAll('output')].map(function (d) {
+        return d.textContent
+      }),
+      [
+        '{"multi":true,"trim":true,"list":["a",1,false]}',
+        '{"multi":false,"trim":true}',
+        '{"multi":false,"trim":true}',
+        '{"multi":false,"trim":true}'
+      ]
+    )
+  })
+
+  await t.test('should escape `-->` in definitions', function () {
+    const {container} = render(
+      <Markdown
+        children={String.raw`<!-- {"path": "#/a", "schema": {"type": "string", "title": "a \u002D-\u003e b"}} -->`}
+      />
+    )
+    assert.equal(container.querySelector('label')?.textContent, 'a --> b')
   })
 })

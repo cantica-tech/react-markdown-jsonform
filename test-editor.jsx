@@ -50,6 +50,9 @@ const schema = {
 }
 const age = '<!-- {"path": "#/age"} -->'
 const name = '<!-- {"path": "#/name"} -->'
+const email = '<!-- {"path": "#/email"} -->'
+const emailDefinition =
+  '<!-- {"path": "#/email", "schema": {"type": "string", "title": "Email", "format": "email"}, "required": true, "options": {"multi": true, "tags": ["a", 1]}} -->'
 
 test('react-markdown-jsonform/editor', async function (t) {
   t.afterEach(cleanup)
@@ -244,7 +247,7 @@ test('react-markdown-jsonform/editor', async function (t) {
     })
     assert.match(
       data['text/html'],
-      /data-json-form-field="#\/properties\/name"/
+      /data-json-form-field="#\/properties\/name" data-json-form-marker="\{&quot;scope&quot;:&quot;#\/properties\/name&quot;\}"/
     )
     paste(container, {
       'text/html':
@@ -295,6 +298,126 @@ test('react-markdown-jsonform/editor', async function (t) {
     fireEvent.keyDown(editor, {key: 'Backspace'})
     await waitFor(function () {
       assert.equal(changes.at(-1)?.trim(), '')
+    })
+  })
+
+  await t.test('should keep definitions and offer them', async function () {
+    const {changes, container, insert} = await setup({
+      defaultMarkdown: 'a ' + emailDefinition + ' b ' + name + '\n\nc ' + email
+    })
+    assert.equal(findFields(container).length, 3)
+    // Options apply to the field that has them.
+    assert.equal(container.querySelectorAll('textarea').length, 1)
+    assert.equal(findField(container, 'select')?.value, '#/properties/email')
+    assert.ok(
+      [...insert.options].some(function (d) {
+        return d.textContent === 'Email'
+      })
+    )
+    fireEvent.change(insert, {target: {value: '#/properties/email'}})
+    await waitFor(function () {
+      assert.equal(
+        changes.at(-1)?.trim(),
+        email + 'a ' + emailDefinition + ' b ' + name + '\n\nc ' + email
+      )
+    })
+  })
+
+  await t.test('should move a definition to another field', async function () {
+    const {changes, container} = await setup({
+      defaultMarkdown: 'a ' + emailDefinition + '\n\nb ' + email
+    })
+    const remove = findField(container, 'button')
+    assert.ok(remove)
+    fireEvent.click(remove)
+    await waitFor(function () {
+      assert.equal(
+        changes.at(-1)?.trim(),
+        'a \n\nb ' +
+          emailDefinition.replace(
+            ', "options": {"multi": true, "tags": ["a", 1]}',
+            ''
+          )
+      )
+    })
+  })
+
+  await t.test('should drop a definition for another field', async function () {
+    const {changes, container, insert} = await setup({
+      defaultMarkdown: 'a ' + emailDefinition
+    })
+    const select = findField(container, 'select')
+    assert.ok(select)
+    fireEvent.change(select, {target: {value: '#/properties/name'}})
+    await waitFor(function () {
+      assert.equal(
+        changes.at(-1)?.trim(),
+        'a <!-- {"path": "#/name", "options": {"multi": true, "tags": ["a", 1]}} -->'
+      )
+      assert.ok(
+        [...insert.options].every(function (d) {
+          return d.textContent !== 'Email'
+        })
+      )
+    })
+  })
+
+  await t.test('should keep one definition when pasting', async function () {
+    const {changes, container} = await setup({
+      defaultMarkdown: 'a ' + emailDefinition
+    })
+    const other = JSON.stringify({
+      scope: '#/properties/email',
+      schema: {type: 'string', title: 'Other'}
+    })
+    paste(container, {
+      'text/html':
+        "<p><span data-json-form-field='#/properties/email' data-json-form-marker='" +
+        other +
+        "'></span></p>"
+    })
+    await waitFor(function () {
+      assert.equal(changes.at(-1)?.trim(), email + 'a ' + emailDefinition)
+    })
+  })
+
+  await t.test('should keep the first new definition', async function () {
+    const {changes, container} = await setup({})
+    /**
+     * Create a copied field that defines its property.
+     *
+     * @param {string} title
+     *   Title of the property.
+     */
+    function span(title) {
+      const marker = JSON.stringify({
+        scope: '#/properties/email',
+        schema: {type: 'string', title}
+      })
+      return (
+        "<span data-json-form-field='#/properties/email' data-json-form-marker='" +
+        marker +
+        "'></span>"
+      )
+    }
+
+    paste(container, {
+      'text/html':
+        '<p>' +
+        span('A') +
+        ' ' +
+        span('B') +
+        '<span data-json-form-field="#/properties/name" data-json-form-marker="x"></span>' +
+        '<span data-json-form-field="a">c</span></p>'
+    })
+    await waitFor(function () {
+      assert.equal(
+        changes.at(-1)?.trim(),
+        '<!-- {"path": "#/email", "schema": {"type": "string", "title": "A"}} --> ' +
+          email +
+          name +
+          'c'
+      )
     })
   })
 
