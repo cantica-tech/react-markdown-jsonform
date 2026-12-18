@@ -4,6 +4,14 @@
 
 All notable changes will be documented in this file.
 
+## 11.4.1 - 2026-12-19
+
+* [`45993f8`](https://github.com/cantica-tech/react-markdown-jsonform/commit/45993f8)
+  Always show the `description` of a field, not only while it has focus,
+  because hiding it moved what was below and clicks there could miss;
+  forms with descriptions show more text than before, and a control can still
+  set `"showUnfocusedDescription": false` in its `options`
+
 ## 11.4.0 - 2026-12-18
 
 * [`0552710`](https://github.com/cantica-tech/react-markdown-jsonform/commit/0552710)
