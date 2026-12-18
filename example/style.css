@@ -16,6 +16,7 @@ th {
 pre {
   background: #f4f4f4;
   padding: 1rem;
+  white-space: pre-wrap;
 }
 
 /* Class names from the vanilla renderers of JSON Forms. */

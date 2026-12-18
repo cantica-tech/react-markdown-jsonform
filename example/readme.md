@@ -16,7 +16,8 @@ Reload the page after you change a file.
 ## Files
 
 * [`form.md`](form.md)
-  — markdown, with comments where the fields go
+  — markdown, with comments where the fields go;
+  the last two fields are defined in the document itself, not in the schema
 * [`schema.json`](schema.json)
   — JSON schema: which fields there are, and what is valid
 * [`uischema.json`](uischema.json)

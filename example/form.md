@@ -18,3 +18,10 @@ Your name needs **at least 3 characters**:
 
 * What do you do? <!-- {"path": "#/occupation"} -->
 * Anything we should know for lunch? <!-- {"path": "#/vegetarian"} -->
+
+## Anything else
+
+These fields are not in `schema.json`: the document defines them.
+
+* How did you hear about us? <!-- {"path": "#/referral", "schema": {"type": "string", "title": "Source", "enum": ["Friend", "Search", "Event", "Other"]}, "required": true} -->
+* Anything for the organizers? <!-- {"path": "#/comments", "schema": {"type": "string", "title": "Comments", "maxLength": 200}, "options": {"multi": true}} -->
