@@ -173,6 +173,10 @@ All fields in one document share their data and are checked together.
 By default, fields are plain HTML form elements with class names and no CSS.
 Style them with your own CSS, or pass other `renderers` and `cells`.
 
+The `description` of a property is always shown below its field.
+To show it only while someone is in the field, add
+`"options": {"showUnfocusedDescription": false}` to its comment.
+
 For Material UI:
 
 ```sh

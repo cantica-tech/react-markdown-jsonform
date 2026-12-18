@@ -787,6 +787,10 @@ function App() {
   state: new objects on every render reset the form
 * fields are rendered with the vanilla renderers of JSON Forms by default, which
   are plain HTML form elements with class names but no CSS
+* the `description` of a property is always shown, not only while its field
+  has focus, so that the form does not move under the mouse;
+  to show it only on focus, set `"showUnfocusedDescription": false` in the
+  `options` of its control or comment
 
 To render fields differently, pass `renderers` and `cells`.
 They replace the defaults, so include the default ones if you only want to add
